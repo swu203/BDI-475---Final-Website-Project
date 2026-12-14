@@ -101,6 +101,8 @@
     }
     .legend .lg-median::before { background: var(--bar-hi); }
     .legend .lg-mean::before { background: var(--bar-mean); }
+    .legend .lg-with::before { background: var(--bar-muted); }
+    .legend .lg-without::before { background: var(--bar-hi); }
     table { border-collapse: collapse; width: 100%; font-size: 0.95rem; margin-top: 1rem; }
     th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule); text-align: left; }
     th { font-weight: 600; }
@@ -258,6 +260,21 @@
         <svg id="q10-chart" role="img" aria-labelledby="q10-title q10-caption"></svg>
         <figcaption id="q10-caption">Histogram of distance to campus in miles (1-mile bins) for the matching sales. The dashed line marks the median.</figcaption>
       </figure>
+    </section>
+
+    <section id="q11" aria-labelledby="q11-title">
+      <h2 id="q11-title">Q11. What changes when sales with no listing date are removed?</h2>
+      <p class="answer" id="q11-answer"></p>
+      <p class="rule" id="q11-rule"></p>
+      <div class="legend" aria-hidden="true">
+        <span class="lg-with">With no-listing sales</span>
+        <span class="lg-without">Without them</span>
+      </div>
+      <figure>
+        <svg id="q11-chart" role="img" aria-labelledby="q11-title q11-caption"></svg>
+        <figcaption id="q11-caption">Median valid sale price by city, with and without the sales that have no listing date.</figcaption>
+      </figure>
+      <table id="q11-table"></table>
     </section>
   </main>
   <footer>
@@ -515,7 +532,8 @@
       return rows;
     }
 
-    var R = []; // one record per sale row
+    var R = [];   // sales used by every question: sales with a listing date
+    var RAW = []; // every sale in the file, used only by the Q11 comparison
 
     function loadRecords(text) {
       var table = parseCSV(text);
@@ -531,7 +549,7 @@
       table.forEach(function (r) {
         if (r.length < header.length) return;
         var sale = (r[iSale] || '').trim();
-        R.push({
+        RAW.push({
           city: r[iCity].trim() + ', ' + r[iState].trim(),
           uni: r[iUni].trim(),
           price: num(r[iPrice]),
@@ -545,6 +563,8 @@
           month: sale ? Number(sale.slice(5, 7)) : NaN
         });
       });
+      // Sales with no listing date are removed from every question
+      R = RAW.filter(function (r) { return r.list !== ''; });
     }
 
     // ---------- Q1 and Q2 (full dataset) ----------
@@ -711,7 +731,7 @@
       setText('q5-answer', 'Slowest (highest median): ' + andJoin(slow.items.map(function (e) { return e.name; })) +
         ', at ' + d1(slow.value) + ' days. Fastest (lowest median): ' +
         andJoin(fast.items.map(function (e) { return e.name; })) + ', at ' + d1(fast.value) + ' days.');
-      setText('q5-rule', 'Days on market = contract_date minus list_date, using valid-price rows with both dates. Blank dates are not counted as zero.');
+      setText('q5-rule', 'Days on market = contract_date minus list_date, using valid-price rows with both dates. Sales with no listing date were removed from the data first.');
       barsH($('q5-chart'), entries.map(function (e) {
         return { label: e.name, value: e.value, cls: slow.items.indexOf(e) >= 0 ? 'bar-hi' : 'bar-muted',
                  tip: e.name + ': median ' + d1(e.value) + ' days from ' + count(e.n) + ' sales' };
@@ -878,6 +898,66 @@
       columns($('q10-chart'), bins, { pos: med, label: 'Median ' + d1(med) + ' mi' });
     }
 
+    // ---------- Q11: effect of removing sales with no listing date ----------
+    function answerQ11() {
+      function cityMedians(rows) {
+        var m = new Map();
+        groupBy(rows.filter(function (r) { return inScope(r.price); }), function (r) { return r.city; })
+          .forEach(function (rs, c) { m.set(c, { n: rs.length, med: median(rs.map(function (r) { return r.price; })) }); });
+        return m;
+      }
+      var withBlank = cityMedians(RAW), without = cityMedians(R);
+      var rows = Array.from(withBlank.keys()).sort().map(function (c) {
+        var a = withBlank.get(c), b = without.get(c) || { n: 0, med: null };
+        var change = b.med == null ? null : b.med - a.med;
+        return { name: c, nA: a.n, mA: a.med, nB: b.n, mB: b.med, change: change,
+                 pct: change == null ? null : change / a.med * 100 };
+      });
+      var changedCities = rows.filter(function (r) { return r.change !== 0; }).length;
+      var biggest = pickBest(rows.filter(function (r) { return r.pct != null; }).map(function (r) {
+        return { name: r.name, absPct: Math.abs(r.pct), row: r };
+      }), 'absPct', true);
+
+      // Q1 leader with and without the blank-listing sales
+      var q1A = pickBest(rows.map(function (r) { return { name: r.name, v: r.mA }; }), 'v', true);
+      var q1B = pickBest(rows.filter(function (r) { return r.mB != null; }).map(function (r) { return { name: r.name, v: r.mB }; }), 'v', true);
+
+      // Days on market by campus area, with and without (sales with no listing date have no days on market)
+      function domMedians(rowsIn) {
+        var m = new Map();
+        groupBy(rowsIn.filter(function (r) { return inScope(r.price) && r.list && r.contract; }), function (r) { return r.uni; })
+          .forEach(function (rs, u) { m.set(u, median(rs.map(function (r) { return daysBetween(r.list, r.contract); }))); });
+        return m;
+      }
+      var domA = domMedians(RAW), domB = domMedians(R), domChanged = 0;
+      domA.forEach(function (v, u) { if (domB.get(u) !== v) domChanged++; });
+
+      var removed = RAW.length - R.length;
+      var text = 'Removing ' + count(removed) + ' sales with no listing date leaves ' + count(R.length) + ' of ' +
+        count(RAW.length) + ' sales. The median valid sale price changes in ' + count(changedCities) + ' of ' +
+        count(rows.length) + ' cities';
+      if (biggest.items.length) {
+        var b0 = biggest.items[0].row;
+        text += '; the largest change is ' + b0.name + ', ' + spct(b0.pct) + ' (' + usd(b0.mA) + ' to ' + usd(b0.mB) + ')';
+      }
+      text += '. The Q1 leader is ' + q1A.items[0].name + ' with all sales and ' +
+        (q1B.items.length ? q1B.items[0].name : 'no city') + ' once they are removed. ';
+      text += domChanged === 0
+        ? 'Median days on market is the same for every campus area, because these sales have no listing date to measure from.'
+        : 'Median days on market changes in ' + count(domChanged) + ' campus areas.';
+      setText('q11-answer', text);
+      setText('q11-rule', 'Each bar pair compares the median valid sale price (sale_price from $' + count(SCOPE_MIN) + ' to $' +
+        count(SCOPE_MAX) + ') for the city with all sales, and with sales that have a listing date only.');
+      drawBars($('q11-chart'), rows.map(function (r) {
+        return { label: r.name, values: [r.mA, r.mB == null ? 0 : r.mB] };
+      }), [{ cls: 'bar-muted', name: 'with no-listing sales' }, { cls: 'bar-hi', name: 'without' }], usd);
+      renderTable('q11-table', ['City', 'Sales with', 'Sales without', 'Median with', 'Median without', 'Change'],
+        rows.map(function (r) {
+          return [r.name, count(r.nA), count(r.nB), usd(r.mA), r.mB == null ? 'No sales' : usd(r.mB),
+                  r.change == null ? 'n/a' : (r.change === 0 ? 'No change' : (r.change > 0 ? '+' : '-') + usd(Math.abs(r.change)))];
+        }));
+    }
+
     // ---------- controls ----------
     function fillSelect(id, options, selected) {
       var sel = $(id);
@@ -942,8 +1022,10 @@
         answerQ6();
         setupControls();
         runDynamic();
-        setText('intro', 'Ten questions, each computed in this page from ' + count(R.length) +
-          ' home sales in the data file. Q1 to Q6 use the full dataset. Q7 to Q10 update when you change their settings.');
+        answerQ11();
+        setText('intro', 'Eleven questions, each computed in this page from ' + count(R.length) +
+          ' home sales that have a listing date. ' + count(RAW.length - R.length) +
+          ' sales with no listing date are removed from every question; Q11 shows the effect. Q1 to Q6 use the full set of remaining sales. Q7 to Q10 update when you change their settings.');
       })
       .catch(function (err) {
         setText('intro', 'The page could not compute its numbers: ' + err.message, true);
