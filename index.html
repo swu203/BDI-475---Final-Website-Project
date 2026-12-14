@@ -1,31 +1,291 @@
 <!DOCTYPE html>
-<!-- A placeholder from the Home Sales template. Replace this file with your site's first page. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Under construction</title>
-  <!-- An empty icon, so the browser doesn't log an error looking for favicon.ico -->
+  <title>College-town home sales: report</title>
   <link rel="icon" href="data:,">
   <style>
-    :root { color-scheme: light dark; }
+    :root {
+      color-scheme: light dark;
+      --bar-muted: #94a3b8;
+      --bar-hi: #2563eb;
+      --bar-mean: #f59e0b;
+      --rule: rgba(127, 127, 127, 0.3);
+      --muted: rgba(127, 127, 127, 0.9);
+    }
     body {
-      max-width: 40rem;
+      max-width: 52rem;
       margin: 0 auto;
-      padding: 3rem 1rem;
+      padding: 2.5rem 1rem 3rem;
       font-family: system-ui, sans-serif;
       line-height: 1.5;
     }
+    h1 { font-size: 1.75rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.3rem; margin-top: 2.75rem; border-top: 1px solid var(--rule); padding-top: 1.5rem; }
+    .intro, .rule, figcaption { color: var(--muted); font-size: 0.95rem; }
+    .answer { font-size: 1.1rem; }
+    figure { margin: 1.25rem 0; }
+    svg { width: 100%; height: auto; display: block; font-size: 13px; }
+    svg text { fill: currentColor; }
+    .bar-muted { fill: var(--bar-muted); }
+    .bar-hi { fill: var(--bar-hi); }
+    .bar-median { fill: var(--bar-hi); }
+    .bar-mean { fill: var(--bar-mean); }
+    .legend { display: flex; gap: 1.25rem; font-size: 0.9rem; margin-bottom: 0.5rem; }
+    .legend span::before {
+      content: ""; display: inline-block; width: 0.85rem; height: 0.85rem;
+      margin-right: 0.35rem; vertical-align: -0.1rem; border-radius: 2px;
+    }
+    .legend .lg-median::before { background: var(--bar-hi); }
+    .legend .lg-mean::before { background: var(--bar-mean); }
+    table { border-collapse: collapse; width: 100%; font-size: 0.95rem; margin-top: 1rem; }
+    th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule); text-align: left; }
+    th { font-weight: 600; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     footer { margin-top: 3rem; font-size: 0.875rem; opacity: 0.75; }
+    .error { color: #b91c1c; }
   </style>
 </head>
 <body>
   <main>
-    <h1>This site is under construction</h1>
-    <p>It will show findings from the College-town home sales dataset.</p>
+    <h1>College-town home sales: report</h1>
+    <p class="intro" id="intro">Loading the data file…</p>
+
+    <section id="q1" aria-labelledby="q1-title">
+      <h2 id="q1-title">Q1. Which city has the highest median sale price?</h2>
+      <p class="answer" id="q1-answer"></p>
+      <p class="rule" id="q1-rule"></p>
+      <figure>
+        <svg id="q1-chart" role="img" aria-labelledby="q1-title q1-caption"></svg>
+        <figcaption id="q1-caption">Median sale price by city, valid prices only, highest first.</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>City</th><th class="num">Sales used</th><th class="num">Median sale price</th></tr></thead>
+        <tbody id="q1-table"></tbody>
+      </table>
+    </section>
+
+    <section id="q2" aria-labelledby="q2-title">
+      <h2 id="q2-title">Q2. Which city's mean sale price is furthest above its median?</h2>
+      <p class="answer" id="q2-answer"></p>
+      <p class="rule" id="q2-rule"></p>
+      <p id="q2-cause"></p>
+      <div class="legend" aria-hidden="true">
+        <span class="lg-median">Median</span>
+        <span class="lg-mean">Mean</span>
+      </div>
+      <figure>
+        <svg id="q2-chart" role="img" aria-labelledby="q2-title q2-caption"></svg>
+        <figcaption id="q2-caption">Mean and median sale price by city, all rows, ordered by how far the mean is above the median.</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>City</th><th class="num">Sales</th><th class="num">Median</th><th class="num">Mean</th><th class="num">Mean above median</th></tr></thead>
+        <tbody id="q2-table"></tbody>
+      </table>
+    </section>
   </main>
   <footer>
-    <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
+    <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. Source file: <code>data/college_town_home_sales.csv</code>.</p>
   </footer>
+
+  <script>
+  (function () {
+    var DATA_URL = 'data/college_town_home_sales.csv';
+    var MIN_PRICE = 10000;     // valid price rule for Q1, inclusive
+    var MAX_PRICE = 5000000;   // valid price rule for Q1, inclusive
+    var BIG_SALE = 2000000;    // threshold used only in the Q2 explanation
+
+    function $(id) { return document.getElementById(id); }
+    function el(name, attrs, text) {
+      var node = document.createElementNS(name.indexOf('svg') >= 0 || name === 'text' || name === 'rect' ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml', name);
+      Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function money(x) {
+      var whole = x % 1 === 0;
+      return '$' + x.toLocaleString('en-US', {
+        minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2
+      });
+    }
+    function pct(x) { return x.toFixed(1) + '%'; }
+    function num(x) { return x.toLocaleString('en-US'); }
+
+    // RFC 4180-style CSV parser: handles quoted fields with commas and "" escapes
+    function parseCSV(text) {
+      var rows = [], row = [], field = '', inQuotes = false;
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i];
+        if (inQuotes) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; }
+          } else { field += c; }
+        } else if (c === '"') {
+          inQuotes = true;
+        } else if (c === ',') {
+          row.push(field); field = '';
+        } else if (c === '\n') {
+          row.push(field); rows.push(row); row = []; field = '';
+        } else if (c !== '\r') {
+          field += c;
+        }
+      }
+      if (field.length || row.length) { row.push(field); rows.push(row); }
+      return rows;
+    }
+
+    function median(sorted) {
+      var n = sorted.length, mid = Math.floor(n / 2);
+      return n % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+    function mean(arr) {
+      var s = 0; for (var i = 0; i < arr.length; i++) s += arr[i];
+      return s / arr.length;
+    }
+    function sortedCopy(arr) { return arr.slice().sort(function (a, b) { return a - b; }); }
+
+    function groupBy(sales) {
+      var map = new Map();
+      sales.forEach(function (s) {
+        if (!map.has(s.city)) map.set(s.city, []);
+        map.get(s.city).push(s.price);
+      });
+      return map;
+    }
+
+    // Horizontal grouped bar chart drawn as SVG.
+    // rows: [{label, values: [n, ...]}]; series: [{cls}] one per value; hiRow: index to highlight (optional)
+    function drawBars(svg, rows, series, hiRow) {
+      var width = 720, barH = 16, inner = 3, groupGap = 10, left = 165, right = 95, top = 6;
+      var groupH = series.length * (barH + inner) - inner;
+      var height = top + rows.length * (groupH + groupGap) + 4;
+      var max = 0;
+      rows.forEach(function (r) { r.values.forEach(function (v) { if (v > max) max = v; }); });
+      var scale = (width - left - right) / max;
+      svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+      svg.textContent = '';
+      rows.forEach(function (r, i) {
+        var y0 = top + i * (groupH + groupGap);
+        svg.appendChild(el('text', {
+          x: left - 8, y: y0 + groupH / 2, 'text-anchor': 'end', 'dominant-baseline': 'middle'
+        }, r.label));
+        r.values.forEach(function (v, j) {
+          var y = y0 + j * (barH + inner);
+          var w = Math.max(1, v * scale);
+          var cls = series[j].cls;
+          if (hiRow === i && series[j].hiCls) cls = series[j].hiCls;
+          svg.appendChild(el('rect', { x: left, y: y, width: w, height: barH, rx: 2, 'class': cls }));
+          svg.appendChild(el('text', {
+            x: left + w + 6, y: y + barH / 2, 'dominant-baseline': 'middle'
+          }, money(v)));
+        });
+      });
+    }
+
+    function cell(text, numeric) {
+      var td = el('td', numeric ? { 'class': 'num' } : {}, text);
+      return td;
+    }
+    function row(cells) {
+      var tr = el('tr');
+      cells.forEach(function (c) { tr.appendChild(c); });
+      return tr;
+    }
+
+    function run(text) {
+      var table = parseCSV(text);
+      var header = table.shift();
+      var iCity = header.indexOf('city'), iState = header.indexOf('state'), iPrice = header.indexOf('sale_price');
+      if (iCity < 0 || iState < 0 || iPrice < 0) throw new Error('Expected city, state and sale_price columns');
+
+      var sales = [];
+      table.forEach(function (r) {
+        if (r.length < header.length) return;
+        var raw = r[iPrice].trim();
+        sales.push({
+          city: r[iCity].trim() + ', ' + r[iState].trim(),
+          price: raw === '' ? NaN : Number(raw)
+        });
+      });
+      var total = sales.length;
+      var withPrice = sales.filter(function (s) { return isFinite(s.price); });
+
+      // ---- Q1: valid prices only ----
+      var valid = withPrice.filter(function (s) { return s.price >= MIN_PRICE && s.price <= MAX_PRICE; });
+      var q1 = [];
+      groupBy(valid).forEach(function (prices, city) {
+        var sorted = sortedCopy(prices);
+        q1.push({ city: city, n: prices.length, median: median(sorted) });
+      });
+      q1.sort(function (a, b) { return b.median - a.median || a.city.localeCompare(b.city); });
+
+      var top1 = q1[0], second1 = q1[1];
+      $('q1-answer').textContent = top1.city + ' has the highest median sale price: ' + money(top1.median) +
+        ' across ' + num(top1.n) + ' sales. ' + second1.city + ' is next at ' + money(second1.median) + '.';
+      $('q1-rule').textContent = 'Rule: valid prices only, meaning sale_price from $' + num(MIN_PRICE) +
+        ' to $' + num(MAX_PRICE) + ' inclusive. ' + num(valid.length) + ' of ' + num(total) +
+        ' rows qualify; ' + num(total - valid.length) + ' rows are outside the range and are left out of Q1.';
+
+      var q1Body = $('q1-table');
+      q1.forEach(function (c, i) {
+        q1Body.appendChild(row([cell(c.city), cell(num(c.n), true), cell(money(c.median), true)]));
+      });
+      drawBars($('q1-chart'), q1.map(function (c) { return { label: c.city, values: [c.median] }; }),
+        [{ cls: 'bar-muted', hiCls: 'bar-hi' }], 0);
+
+      // ---- Q2: all rows, no price rule ----
+      var q2 = [];
+      groupBy(withPrice).forEach(function (prices, city) {
+        var sorted = sortedCopy(prices);
+        var m = mean(prices), med = median(sorted);
+        q2.push({ city: city, n: prices.length, mean: m, median: med, gap: (m - med) / med * 100 });
+      });
+      q2.sort(function (a, b) { return b.gap - a.gap || a.city.localeCompare(b.city); });
+
+      var top2 = q2[0];
+      var prices2 = groupBy(withPrice).get(top2.city);
+      var maxPrice = Math.max.apply(null, prices2);
+      var bigCount = prices2.filter(function (p) { return p >= BIG_SALE; }).length;
+      var rest = prices2.slice();
+      rest.splice(rest.indexOf(maxPrice), 1);
+      var restMean = mean(rest), restMedian = median(sortedCopy(rest));
+      var restGap = (restMean - restMedian) / restMedian * 100;
+      var allMin = Math.min.apply(null, withPrice.map(function (s) { return s.price; }));
+      var allMax = Math.max.apply(null, withPrice.map(function (s) { return s.price; }));
+
+      $('q2-answer').textContent = top2.city + ' has the largest gap: its mean sale price is ' +
+        pct(top2.gap) + ' above its median (' + money(top2.mean) + ' against ' + money(top2.median) + ').';
+      $('q2-rule').textContent = 'Rule: all rows, with no price rule. That includes implausible prices in the file, ' +
+        'from ' + money(allMin) + ' to ' + money(allMax) + '. All ' + num(withPrice.length) + ' rows have a sale price.';
+      $('q2-cause').textContent = 'Cause: a few very expensive sales pull the mean up. ' + top2.city + ' has ' +
+        num(bigCount) + ' sales of ' + money(BIG_SALE) + ' or more, and its highest sale, ' + money(maxPrice) +
+        ', alone adds ' + (top2.gap - restGap).toFixed(1) + ' points; without that one sale the gap would be ' +
+        pct(restGap) + '.';
+
+      var q2Body = $('q2-table');
+      q2.forEach(function (c) {
+        q2Body.appendChild(row([cell(c.city), cell(num(c.n), true), cell(money(c.median), true),
+          cell(money(c.mean), true), cell(pct(c.gap), true)]));
+      });
+      drawBars($('q2-chart'), q2.map(function (c) { return { label: c.city, values: [c.median, c.mean] }; }),
+        [{ cls: 'bar-median' }, { cls: 'bar-mean' }], null);
+
+      $('intro').textContent = 'Each section answers one question, computed in this page from ' +
+        num(total) + ' home sales in the data file.';
+    }
+
+    fetch(DATA_URL)
+      .then(function (res) {
+        if (!res.ok) throw new Error('Could not load ' + DATA_URL + ' (HTTP ' + res.status + ')');
+        return res.text();
+      })
+      .then(run)
+      .catch(function (err) {
+        $('intro').className = 'error';
+        $('intro').textContent = 'The page could not compute its numbers: ' + err.message;
+      });
+  })();
+  </script>
 </body>
 </html>
