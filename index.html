@@ -262,19 +262,43 @@
       </figure>
     </section>
 
-    <section id="q11" aria-labelledby="q11-title">
-      <h2 id="q11-title">Q11. What changes when sales with no listing date are removed?</h2>
-      <p class="answer" id="q11-answer"></p>
-      <p class="rule" id="q11-rule"></p>
-      <div class="legend" aria-hidden="true">
-        <span class="lg-with">With no-listing sales</span>
-        <span class="lg-without">Without them</span>
+    <section id="insights" aria-labelledby="insights-title">
+      <h2 id="insights-title">Insights</h2>
+
+      <div id="insight-1">
+        <h3>Insight 1. Pick one data-quality problem from the "Five things that will bite you" section of the data description sheet. Explain how you handled it, and how it changed the analysis results.</h3>
+        <div class="written">
+          <p id="ins1-problem"></p>
+          <p id="ins1-handling">I applied the price scope, $10,000 to $5,000,000 inclusive, to every question except Q2, which uses all rows as the question asks. The rule removes obvious errors and a few very high sales that may be real, and it uses the same rule everywhere so the answers can be compared.</p>
+          <p id="ins1-effect"></p>
+        </div>
+        <p class="rule" id="ins1-rule"></p>
+        <div class="legend" aria-hidden="true">
+          <span class="lg-with">All rows</span>
+          <span class="lg-without">Valid prices only</span>
+        </div>
+        <figure>
+          <svg id="ins1-chart" role="img" aria-labelledby="insight-1 ins1-caption"></svg>
+          <figcaption id="ins1-caption">Mean sale price by city before the price rule (all rows) and after it (valid prices only).</figcaption>
+        </figure>
+        <table id="ins1-table"></table>
       </div>
-      <figure>
-        <svg id="q11-chart" role="img" aria-labelledby="q11-title q11-caption"></svg>
-        <figcaption id="q11-caption">Median valid sale price by city, with and without the sales that have no listing date.</figcaption>
-      </figure>
-      <table id="q11-table"></table>
+
+      <div id="insight-2">
+        <h3>Insight 2. Discuss how using a coding agent to perform the analysis was different from performing the analysis yourself with pandas or SQL in a Jupyter notebook, and which method you prefer.</h3>
+        <div class="written">
+          <p>I prefer the coding agent to a notebook. Describing a question in plain words got me a working answer, chart, and table in minutes. In a pandas or SQL notebook, I would have written each cell, checked each result, and rebuilt each chart by hand. Every change to the cleaning rules would have meant rerunning a chain of cells. The agent handled that routine work, so I could spend my time on the decisions: which price rule to use, how to treat blank listing dates, and whether a result made sense.</p>
+          <p>The agent is fast, but it is not always right, so the speed only helps when the results are checked. Examples from this project:</p>
+          <ul>
+            <li><strong>Faster:</strong> Removing the sales with no listing date changed every question at once. It took one change to the loader, and Q1 to Q10 recalculated from the smaller set.</li>
+            <li><strong>Mistake:</strong> The first clone pulled in a repository with no data file. I caught it because the CSV was missing from the file list, and I attached the correct repository.</li>
+            <li><strong>Mistake:</strong> The Q1 medians showed cents, such as $876,985.50, which broke the whole-dollar rule. I caught it by checking the output against the rounding rules.</li>
+            <li><strong>Mistake:</strong> The Q9 year defaulted to 2026, which has sales only through March, so a partial year looked like a real result. I changed the default to 2025.</li>
+            <li><strong>Harder in a notebook:</strong> Q7 to Q10 each have controls whose answers and charts must update on every change. In a notebook, I would have built those as widgets.</li>
+          </ul>
+          <p>I did not time a notebook version, so the speed comparison is my estimate. I checked every number against a separate Python calculation, because a fast answer can still be wrong.</p>
+        </div>
+      </div>
     </section>
   </main>
   <footer>
@@ -533,7 +557,7 @@
     }
 
     var R = [];   // sales used by every question: sales with a listing date
-    var RAW = []; // every sale in the file, used only by the Q11 comparison
+    var RAW = []; // every sale in the file, before the blank-listing rule
 
     function loadRecords(text) {
       var table = parseCSV(text);
@@ -898,63 +922,49 @@
       columns($('q10-chart'), bins, { pos: med, label: 'Median ' + d1(med) + ' mi' });
     }
 
-    // ---------- Q11: effect of removing sales with no listing date ----------
-    function answerQ11() {
-      function cityMedians(rows) {
-        var m = new Map();
-        groupBy(rows.filter(function (r) { return inScope(r.price); }), function (r) { return r.city; })
-          .forEach(function (rs, c) { m.set(c, { n: rs.length, med: median(rs.map(function (r) { return r.price; })) }); });
-        return m;
-      }
-      var withBlank = cityMedians(RAW), without = cityMedians(R);
-      var rows = Array.from(withBlank.keys()).sort().map(function (c) {
-        var a = withBlank.get(c), b = without.get(c) || { n: 0, med: null };
-        var change = b.med == null ? null : b.med - a.med;
-        return { name: c, nA: a.n, mA: a.med, nB: b.n, mB: b.med, change: change,
-                 pct: change == null ? null : change / a.med * 100 };
+    // ---------- Insight 1: impossible prices and the price scope ----------
+    function answerInsight1() {
+      var priced = R.filter(function (r) { return isFinite(r.price); });
+      var valid = priced.filter(function (r) { return inScope(r.price); });
+      var under = priced.filter(function (r) { return r.price < SCOPE_MIN; }).length;
+      var over = priced.filter(function (r) { return r.price > SCOPE_MAX; }).length;
+      var allPrices = priced.map(function (r) { return r.price; });
+      var validByCity = groupBy(valid, function (r) { return r.city; });
+      var entries = [];
+      groupBy(priced, function (r) { return r.city; }).forEach(function (rs, city) {
+        var all = rs.map(function (r) { return r.price; });
+        var vs = (validByCity.get(city) || []).map(function (r) { return r.price; });
+        var meanAll = mean(all), meanValid = mean(vs);
+        entries.push({ name: city, nAll: all.length, nValid: vs.length, removed: all.length - vs.length,
+                       meanAll: meanAll, meanValid: meanValid, medAll: median(all), medValid: median(vs),
+                       shift: (meanAll - meanValid) / meanValid * 100 });
       });
-      var changedCities = rows.filter(function (r) { return r.change !== 0; }).length;
-      var biggest = pickBest(rows.filter(function (r) { return r.pct != null; }).map(function (r) {
-        return { name: r.name, absPct: Math.abs(r.pct), row: r };
-      }), 'absPct', true);
+      entries.sort(function (a, b) { return a.name.localeCompare(b.name); });
 
-      // Q1 leader with and without the blank-listing sales
-      var q1A = pickBest(rows.map(function (r) { return { name: r.name, v: r.mA }; }), 'v', true);
-      var q1B = pickBest(rows.filter(function (r) { return r.mB != null; }).map(function (r) { return { name: r.name, v: r.mB }; }), 'v', true);
+      var biggest = pickBest(entries.map(function (e) { return { name: e.name, absShift: Math.abs(e.shift), e: e }; }), 'absShift', true);
+      var before = pickBest(entries.map(function (e) { return { name: e.name, v: e.medAll }; }), 'v', true);
+      var after = pickBest(entries.map(function (e) { return { name: e.name, v: e.medValid }; }), 'v', true);
+      var removed = priced.length - valid.length;
+      var minP = Math.min.apply(null, allPrices), maxP = Math.max.apply(null, allPrices);
 
-      // Days on market by campus area, with and without (sales with no listing date have no days on market)
-      function domMedians(rowsIn) {
-        var m = new Map();
-        groupBy(rowsIn.filter(function (r) { return inScope(r.price) && r.list && r.contract; }), function (r) { return r.uni; })
-          .forEach(function (rs, u) { m.set(u, median(rs.map(function (r) { return daysBetween(r.list, r.contract); }))); });
-        return m;
-      }
-      var domA = domMedians(RAW), domB = domMedians(R), domChanged = 0;
-      domA.forEach(function (v, u) { if (domB.get(u) !== v) domChanged++; });
+      setText('ins1-problem', 'The data description sheet lists impossible prices under "Five things that will bite you." In the ' + count(priced.length) + ' sales used here, ' +
+        count(under) + ' are under $' + count(SCOPE_MIN) + ' (lowest: ' + usd(minP) + ') and ' + count(over) +
+        ' are over $' + count(SCOPE_MAX) + ' (highest: ' + usd(maxP) + '). A sale at ' + usd(minP) +
+        ' cannot be a real market sale, and a sale at ' + usd(maxP) + ' is far above the typical price in these towns.');
+      var b = biggest.items[0].e;
+      setText('ins1-effect', 'Effect: the rule removes ' + count(removed) + ' sales. The top median city does not change: the highest median before the rule (all rows) is ' +
+        andJoin(before.items.map(function (e) { return e.name; })) + ' at ' + usd(before.value) + '; after the rule it is ' +
+        andJoin(after.items.map(function (e) { return e.name; })) + ' at ' + usd(after.value) + '. The largest change in a city\'s mean is ' +
+        b.name + ': ' + usd(b.meanAll) + ' with all rows against ' + usd(b.meanValid) + ' with valid prices, a ' +
+        (b.meanValid < b.meanAll ? 'fall' : 'rise') + ' of ' + pct(Math.abs(b.shift) * b.meanValid / b.meanAll) +
+        '. The mean moves more than the median because a few very high or very low sales pull it, so the rule matters most for averages.');
+      setText('ins1-rule', 'Mean and median per city, before the rule (all rows) and after it (valid prices only). Sales removed by the rule are the difference in the Sales removed column.');
 
-      var removed = RAW.length - R.length;
-      var text = 'Removing ' + count(removed) + ' sales with no listing date leaves ' + count(R.length) + ' of ' +
-        count(RAW.length) + ' sales. The median valid sale price changes in ' + count(changedCities) + ' of ' +
-        count(rows.length) + ' cities';
-      if (biggest.items.length) {
-        var b0 = biggest.items[0].row;
-        text += '; the largest change is ' + b0.name + ', ' + spct(b0.pct) + ' (' + usd(b0.mA) + ' to ' + usd(b0.mB) + ')';
-      }
-      text += '. The Q1 leader is ' + q1A.items[0].name + ' with all sales and ' +
-        (q1B.items.length ? q1B.items[0].name : 'no city') + ' once they are removed. ';
-      text += domChanged === 0
-        ? 'Median days on market is the same for every campus area, because these sales have no listing date to measure from.'
-        : 'Median days on market changes in ' + count(domChanged) + ' campus areas.';
-      setText('q11-answer', text);
-      setText('q11-rule', 'Each bar pair compares the median valid sale price (sale_price from $' + count(SCOPE_MIN) + ' to $' +
-        count(SCOPE_MAX) + ') for the city with all sales, and with sales that have a listing date only.');
-      drawBars($('q11-chart'), rows.map(function (r) {
-        return { label: r.name, values: [r.mA, r.mB == null ? 0 : r.mB] };
-      }), [{ cls: 'bar-muted', name: 'with no-listing sales' }, { cls: 'bar-hi', name: 'without' }], usd);
-      renderTable('q11-table', ['City', 'Sales with', 'Sales without', 'Median with', 'Median without', 'Change'],
-        rows.map(function (r) {
-          return [r.name, count(r.nA), count(r.nB), usd(r.mA), r.mB == null ? 'No sales' : usd(r.mB),
-                  r.change == null ? 'n/a' : (r.change === 0 ? 'No change' : (r.change > 0 ? '+' : '-') + usd(Math.abs(r.change)))];
+      drawBars($('ins1-chart'), entries.map(function (e) { return { label: e.name, values: [e.meanAll, e.meanValid] }; }),
+        [{ cls: 'bar-muted', name: 'all rows' }, { cls: 'bar-hi', name: 'valid prices' }], usd);
+      renderTable('ins1-table', ['City', 'Sales removed', 'Mean, all rows', 'Mean, valid prices', 'Median, all rows', 'Median, valid prices'],
+        entries.map(function (e) {
+          return [e.name, count(e.removed), usd(e.meanAll), usd(e.meanValid), usd(e.medAll), usd(e.medValid)];
         }));
     }
 
@@ -1022,10 +1032,10 @@
         answerQ6();
         setupControls();
         runDynamic();
-        answerQ11();
-        setText('intro', 'Eleven questions, each computed in this page from ' + count(R.length) +
+        answerInsight1();
+        setText('intro', 'Ten questions, each computed in this page from ' + count(R.length) +
           ' home sales that have a listing date. ' + count(RAW.length - R.length) +
-          ' sales with no listing date are removed from every question; Q11 shows the effect. Q1 to Q6 use the full set of remaining sales. Q7 to Q10 update when you change their settings.');
+          ' sales with no listing date are removed from every question. The Insights section shows the effect of the price rule and the notebook comparison. Q1 to Q6 use the full set of remaining sales. Q7 to Q10 update when you change their settings.');
       })
       .catch(function (err) {
         setText('intro', 'The page could not compute its numbers: ' + err.message, true);
