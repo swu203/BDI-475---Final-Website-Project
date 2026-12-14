@@ -23,6 +23,46 @@
   var exploreSort = { key: 'n', dir: -1 };
   var exploreRows = [];
 
+  // ---------- tooltip: one styled element, shown for anything with a data-tip attribute ----------
+  var tipEl = null;
+  function tooltip() {
+    if (!tipEl) {
+      tipEl = htmlEl('div', { 'class': 'tooltip', role: 'tooltip', 'aria-hidden': 'true' });
+      document.body.appendChild(tipEl);
+    }
+    return tipEl;
+  }
+  function tipTarget(e) {
+    var t = e.target;
+    return t && t.closest ? t.closest('[data-tip]') : null;
+  }
+  function placeTip(e) {
+    var t = tooltip(), pad = 14;
+    var x = e.clientX + pad, y = e.clientY + pad;
+    var w = t.offsetWidth, h = t.offsetHeight;
+    if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
+    if (y + h > window.innerHeight - 8) y = e.clientY - h - pad;
+    t.style.left = Math.max(8, x) + 'px';
+    t.style.top = Math.max(8, y) + 'px';
+  }
+  document.addEventListener('mouseover', function (e) {
+    var t = tipTarget(e);
+    if (!t) return;
+    var tip = tooltip();
+    tip.textContent = t.getAttribute('data-tip');
+    tip.classList.add('show');
+    tip.setAttribute('aria-hidden', 'false');
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (tipEl && tipEl.classList.contains('show')) placeTip(e);
+  });
+  document.addEventListener('mouseout', function (e) {
+    var t = tipTarget(e);
+    if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return;
+    tooltip().classList.remove('show');
+    tooltip().setAttribute('aria-hidden', 'true');
+  });
+
   // ---------- helpers ----------
   function $(id) { return document.getElementById(id); }
   function svgEl(name, attrs, text) {
@@ -130,7 +170,7 @@
     var span = (hi - lo) || 1;
     function P(v) { return (v - lo) / span * 100; }
     items.forEach(function (it) {
-      var row = htmlEl('div', { 'class': 'bar-row', title: it.tip || '' });
+      var row = htmlEl('div', { 'class': 'bar-row', 'data-tip': it.tip || (it.label + ': ' + fmt(it.value)) });
       row.appendChild(htmlEl('span', { 'class': 'bar-label' }, it.label));
       var track = htmlEl('div', { 'class': 'bar-track' });
       var a = Math.min(P(0), P(it.value)), b = Math.max(P(0), P(it.value));
@@ -158,7 +198,7 @@
       var g = htmlEl('div', { 'class': 'bar-group' });
       g.appendChild(htmlEl('div', { 'class': 'bar-group-label' }, r.label));
       r.values.forEach(function (v, j) {
-        var row = htmlEl('div', { 'class': 'bar-row sub' });
+        var row = htmlEl('div', { 'class': 'bar-row sub', 'data-tip': r.label + ', ' + series[j].name + ': ' + fmt(v) });
         row.appendChild(htmlEl('span', { 'class': 'bar-label' }, series[j].name));
         var track = htmlEl('div', { 'class': 'bar-track' });
         var fill = htmlEl('div', { 'class': 'bar-fill ' + series[j].cls });
@@ -187,11 +227,13 @@
     bins.forEach(function (b, i) {
       var x = padL + i * bw + bw * 0.1, w = bw * 0.8, y = Y(b.value);
       var rect = svgEl('rect', { x: x, y: y, width: w, height: Math.max(0, base - y), rx: 2, 'class': 'svg-bar-muted' });
-      rect.appendChild(svgEl('title', {}, b.label + ' miles: ' + count(b.value) + ' sales'));
+      rect.setAttribute('data-tip', b.label + ' miles: ' + count(b.value) + ' sales');
       svg.appendChild(rect);
       svg.appendChild(svgEl('text', { x: x + w / 2, y: y - 4, 'text-anchor': 'middle', 'font-size': 11 }, count(b.value)));
       svg.appendChild(svgEl('text', { x: x + w / 2, y: base + 15, 'text-anchor': 'middle', 'font-size': 10 }, b.label));
     });
+    svg.appendChild(svgEl('text', { x: (padL + W - padR) / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--ink-muted)' }, 'Distance from campus, miles'));
+    svg.appendChild(svgEl('text', { x: 12, y: padT + plotH / 2, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--ink-muted)', transform: 'rotate(-90 12 ' + (padT + plotH / 2) + ')' }, 'Sales'));
     if (marker) {
       var mx = padL + marker.pos * bw;
       svg.appendChild(svgEl('line', { x1: mx, x2: mx, y1: padT - 2, y2: base, stroke: 'var(--bar-hi)', 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
@@ -210,11 +252,13 @@
     function Y(v) { return padT + plotH - v / max * plotH; }
     svg.appendChild(svgEl('line', { x1: padL, x2: W - padR, y1: base, y2: base, stroke: 'currentColor', 'stroke-opacity': 0.4 }));
     svg.appendChild(svgEl('line', { x1: padL, x2: padL, y1: padT, y2: base, stroke: 'currentColor', 'stroke-opacity': 0.4 }));
+    svg.appendChild(svgEl('text', { x: (padL + W - padR) / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--ink-muted)' }, 'Month'));
+    svg.appendChild(svgEl('text', { x: 12, y: padT + plotH / 2, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--ink-muted)', transform: 'rotate(-90 12 ' + (padT + plotH / 2) + ')' }, 'Sales'));
     var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(i) + ' ' + Y(p.value); }).join(' ');
     svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: 'var(--bar-hi)', 'stroke-width': 2.5 }));
     pts.forEach(function (p, i) {
       var c = svgEl('circle', { cx: X(i), cy: Y(p.value), r: 4, fill: 'var(--bar-hi)' });
-      c.appendChild(svgEl('title', {}, p.label + ': ' + fmt(p.value)));
+      c.setAttribute('data-tip', p.label + ': ' + fmt(p.value));
       svg.appendChild(c);
       svg.appendChild(svgEl('text', { x: X(i), y: Y(p.value) - 9, 'text-anchor': 'middle', 'font-size': 11 }, fmt(p.value)));
       svg.appendChild(svgEl('text', { x: X(i), y: base + 16, 'text-anchor': 'middle', 'font-size': 11 }, p.label));
@@ -238,7 +282,7 @@
         stroke: moved ? 'var(--bar-hi)' : 'var(--bar-muted)',
         'stroke-width': moved ? 2.5 : 1.5, 'stroke-opacity': moved ? 1 : 0.6
       });
-      line.appendChild(svgEl('title', {}, r.name + ': rank ' + r.a + ' with all rows, rank ' + r.b + ' with valid prices'));
+      line.setAttribute('data-tip', r.name + ': rank ' + r.a + ' with all rows, rank ' + r.b + ' with valid prices');
       svg.appendChild(line);
       svg.appendChild(svgEl('text', { x: leftX - 8, y: ya, 'text-anchor': 'end', 'dominant-baseline': 'middle', 'font-size': 11 }, r.name + '  ' + r.a));
       svg.appendChild(svgEl('text', { x: rightX + 8, y: yb, 'text-anchor': 'start', 'dominant-baseline': 'middle', 'font-size': 11 }, r.b + '  ' + r.name));
@@ -381,9 +425,12 @@
     setText('kpi-dom', st.dom == null ? '—' : d1(st.dom) + ' days');
     setText('kpi-miles', st.miles == null ? '—' : d1(st.miles) + ' mi');
     var cityCount = new Set(rows.map(function (r) { return r.city; })).size;
-    setText('explore-summary', count(st.n) + (st.n === 1 ? ' sale' : ' sales') + ' in ' +
-      count(cityCount) + (cityCount === 1 ? ' city' : ' cities') + ' match these filters.' +
-      (st.n === 0 ? ' Loosen a filter to see results.' : ''));
+    if (st.n === 0) {
+      setText('explore-summary', 'No sales match these filters. Try a wider price range, or set a feature filter back to Any.');
+    } else {
+      setText('explore-summary', count(st.n) + (st.n === 1 ? ' sale' : ' sales') + ' in ' +
+        count(cityCount) + (cityCount === 1 ? ' city' : ' cities') + ' match these filters.');
+    }
 
     var cityRows = [];
     groupBy(rows, function (r) { return r.city; }).forEach(function (rs, c) {
@@ -407,6 +454,14 @@
     { key: 'miles', label: 'Median miles to campus', fmt: function (v) { return d1(v); } }
   ];
 
+  // Two chevrons, one above the other; CSS highlights the one that matches the sort direction
+  function sortIcon() {
+    var svg = svgEl('svg', { viewBox: '0 0 10 14', 'class': 'sort-icon', 'aria-hidden': 'true', focusable: 'false' });
+    svg.appendChild(svgEl('path', { 'class': 'up', d: 'M5 0 L10 6 H0 Z' }));
+    svg.appendChild(svgEl('path', { 'class': 'down', d: 'M5 14 L0 8 H10 Z' }));
+    return svg;
+  }
+
   function renderExploreTable() {
     var table = $('explore-table');
     clear(table);
@@ -417,7 +472,9 @@
       var sorted = exploreSort.key === col.key;
       if (sorted) th.setAttribute('aria-sort', exploreSort.dir > 0 ? 'ascending' : 'descending');
       else th.setAttribute('aria-sort', 'none');
-      var btn = htmlEl('button', { type: 'button', 'data-key': col.key }, col.label);
+      var btn = htmlEl('button', { type: 'button', 'data-key': col.key });
+      btn.appendChild(document.createTextNode(col.label));
+      btn.appendChild(sortIcon());
       btn.addEventListener('click', function () {
         if (exploreSort.key === col.key) exploreSort.dir = -exploreSort.dir;
         else { exploreSort.key = col.key; exploreSort.dir = col.text ? 1 : -1; }
@@ -438,6 +495,11 @@
       return exploreSort.dir * (x - y) || a.name.localeCompare(b.name);
     });
     var tbody = htmlEl('tbody');
+    if (!rows.length) {
+      var empty = htmlEl('tr');
+      empty.appendChild(htmlEl('td', { colspan: EXPLORE_COLS.length, 'data-label': 'Results' }, 'No cities match these filters.'));
+      tbody.appendChild(empty);
+    }
     rows.forEach(function (r) {
       var tr = htmlEl('tr');
       EXPLORE_COLS.forEach(function (col, i) {
@@ -465,14 +527,14 @@
     function addMarker(key, pos, color, label, onPick) {
       if (!pos || !isFinite(pos.lat)) return;
       var radius = Math.max(6, Math.min(16, Math.sqrt(pos.n) / 4));
-      var m = L.circleMarker([pos.lat, pos.lon], { radius: radius, color: color, fillColor: color, fillOpacity: 0.75, weight: 1 });
+      var m = L.circleMarker([pos.lat, pos.lon], { radius: radius, color: color, fillColor: color, fillOpacity: 0.8, weight: 1 });
       m.bindTooltip(label + ': ' + count(pos.n) + ' sales');
       m.on('click', onPick);
       m.addTo(mapObj);
       mapMarkers[key] = m;
     }
     CITIES.forEach(function (c) {
-      addMarker('city:' + c, CITY_POS[c], '#1d4ed8', c, function () {
+      addMarker('city:' + c, CITY_POS[c], '#6b7685', c, function () {
         $('f-city').value = c;
         refreshAll();
       });
@@ -490,7 +552,7 @@
     Object.keys(mapMarkers).forEach(function (key) {
       var selected = (key.indexOf('city:') === 0 && f.city === key.slice(5)) ||
                      (key.indexOf('uni:') === 0 && f.campus === key.slice(4));
-      mapMarkers[key].setStyle({ weight: selected ? 4 : 1 });
+      mapMarkers[key].setStyle({ weight: selected ? 4 : 1, color: selected ? '#0f766e' : mapMarkers[key].options.fillColor });
     });
   }
 

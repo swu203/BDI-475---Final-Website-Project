@@ -109,9 +109,11 @@
         <div class="kpi"><span class="kpi-label">Median days on market</span><span class="kpi-value" id="kpi-dom">—</span></div>
         <div class="kpi"><span class="kpi-label">Median miles to campus</span><span class="kpi-value" id="kpi-miles">—</span></div>
       </div>
-      <p class="rule" id="explore-summary" aria-live="polite"></p>
+      <p class="rule" id="explore-summary" aria-live="polite">Loading the sales…</p>
       <h3>Median sale price by city, for these filters</h3>
-      <div class="chart" id="explore-bars"></div>
+      <p class="chart-title">Median sale price by city, for these filters</p>
+      <div class="chart" id="explore-bars" role="img" aria-label="Median sale price by city, for these filters"></div>
+      <p class="axis-label">Median sale price, US dollars</p>
       <h3>Results by city</h3>
       <p class="rule">Select a column heading to sort. Select it again to reverse the order.</p>
       <table id="explore-table"></table>
@@ -135,7 +137,9 @@
         </label>
       </div>
       <p class="answer" id="cmp-summary"></p>
-      <div class="chart" id="cmp-bars"></div>
+      <p class="chart-title">Median sale price, the two places compared</p>
+      <div class="chart" id="cmp-bars" role="img" aria-label="Median sale price, the two places compared"></div>
+      <p class="axis-label">Median sale price, US dollars</p>
       <table id="cmp-table"></table>
     </section>
 
@@ -143,7 +147,9 @@
       <h2 id="q1-title">Q1. Which city has the highest median sale price?</h2>
       <p class="answer" id="q1-answer"></p>
       <p class="rule" id="q1-rule"></p>
-      <div class="chart" id="q1-chart"></div>
+      <p class="chart-title">Median sale price by city, valid prices only</p>
+      <div class="chart" id="q1-chart" role="img" aria-label="Median sale price by city, valid prices only"></div>
+      <p class="axis-label">Median sale price, US dollars</p>
       <table id="q1-table"></table>
     </section>
 
@@ -156,7 +162,9 @@
         <span class="lg-median">Median</span>
         <span class="lg-mean">Mean</span>
       </div>
-      <div class="chart" id="q2-chart"></div>
+      <p class="chart-title">Median and mean sale price by city, all rows</p>
+      <div class="chart" id="q2-chart" role="img" aria-label="Median and mean sale price by city, all rows"></div>
+      <p class="axis-label">Sale price, US dollars</p>
       <table id="q2-table"></table>
     </section>
 
@@ -165,7 +173,8 @@
       <p class="answer" id="q3-answer"></p>
       <p class="rule" id="q3-rule"></p>
       <figure>
-        <svg id="q3-chart" role="img" aria-labelledby="q3-title q3-caption"></svg>
+        <p class="chart-title">Rank by mean sale price, all rows and valid prices only</p>
+        <svg id="q3-chart" role="img" aria-label="Rank by mean sale price, all rows and valid prices only"></svg>
         <figcaption id="q3-caption">Rank by mean sale price, all rows (left) against valid prices only (right). Rank 1 is the highest mean. Blue lines moved.</figcaption>
       </figure>
       <table id="q3-table"></table>
@@ -175,7 +184,9 @@
       <h2 id="q4-title">Q4. How did the median sale price change from 2024 to 2025, by campus area?</h2>
       <p class="answer" id="q4-answer"></p>
       <p class="rule" id="q4-rule"></p>
-      <div class="chart" id="q4-chart"></div>
+      <p class="chart-title">Change in median sale price, 2024 to 2025</p>
+      <div class="chart" id="q4-chart" role="img" aria-label="Change in median sale price, 2024 to 2025"></div>
+      <p class="axis-label">Percent change in median sale price</p>
       <table id="q4-table"></table>
     </section>
 
@@ -183,7 +194,9 @@
       <h2 id="q5-title">Q5. What is the median days on market, by campus area?</h2>
       <p class="answer" id="q5-answer"></p>
       <p class="rule" id="q5-rule"></p>
-      <div class="chart" id="q5-chart"></div>
+      <p class="chart-title">Median days on market by campus area</p>
+      <div class="chart" id="q5-chart" role="img" aria-label="Median days on market by campus area"></div>
+      <p class="axis-label">Days from listing to contract</p>
       <table id="q5-table"></table>
     </section>
 
@@ -191,7 +204,9 @@
       <h2 id="q6-title">Q6. What is the annual property tax as a percent of sale price, by campus area?</h2>
       <p class="answer" id="q6-answer"></p>
       <p class="rule" id="q6-rule"></p>
-      <div class="chart" id="q6-chart"></div>
+      <p class="chart-title">Annual property tax as a percent of sale price</p>
+      <div class="chart" id="q6-chart" role="img" aria-label="Annual property tax as a percent of sale price"></div>
+      <p class="axis-label">Tax as a percent of sale price</p>
       <table id="q6-table"></table>
     </section>
 
@@ -204,7 +219,9 @@
       </div>
       <p class="answer" id="q7-answer"></p>
       <p class="rule" id="q7-rule"></p>
-      <div class="chart" id="q7-chart"></div>
+      <p class="chart-title">Median sale price by city for the chosen bedroom count</p>
+      <div class="chart" id="q7-chart" role="img" aria-label="Median sale price by city for the chosen bedroom count"></div>
+      <p class="axis-label">Median sale price, US dollars</p>
       <table id="q7-table"></table>
     </section>
 
@@ -220,7 +237,9 @@
       </div>
       <p class="answer" id="q8-answer"></p>
       <p class="rule" id="q8-rule"></p>
-      <div class="chart" id="q8-chart"></div>
+      <p class="chart-title">Median days on market by city for the chosen price range</p>
+      <div class="chart" id="q8-chart" role="img" aria-label="Median days on market by city for the chosen price range"></div>
+      <p class="axis-label">Days from listing to contract</p>
       <table id="q8-table"></table>
     </section>
 
@@ -237,7 +256,8 @@
       <p class="answer" id="q9-answer"></p>
       <p class="rule" id="q9-rule"></p>
       <figure>
-        <svg id="q9-chart" role="img" aria-labelledby="q9-title q9-caption"></svg>
+        <p class="chart-title">Sales per month for the chosen city and year</p>
+        <svg id="q9-chart" role="img" aria-label="Sales per month for the chosen city and year"></svg>
         <figcaption id="q9-caption">Sales per month, January to December, for the chosen city and year.</figcaption>
       </figure>
       <table id="q9-table"></table>
@@ -259,7 +279,8 @@
       <p class="answer" id="q10-answer"></p>
       <p class="rule" id="q10-rule"></p>
       <figure>
-        <svg id="q10-chart" role="img" aria-labelledby="q10-title q10-caption"></svg>
+        <p class="chart-title">Distance to campus for the matching sales</p>
+        <svg id="q10-chart" role="img" aria-label="Distance to campus for the matching sales"></svg>
         <figcaption id="q10-caption">Histogram of distance to campus in miles (1-mile bins) for the matching sales. The dashed line marks the median.</figcaption>
       </figure>
     </section>
@@ -279,7 +300,9 @@
           <span class="lg-with">All rows</span>
           <span class="lg-without">Valid prices only</span>
         </div>
-        <div class="chart" id="ins1-chart"></div>
+        <p class="chart-title">Mean sale price by city, all rows and valid prices only</p>
+      <div class="chart" id="ins1-chart" role="img" aria-label="Mean sale price by city, all rows and valid prices only"></div>
+      <p class="axis-label">Mean sale price, US dollars</p>
         <table id="ins1-table"></table>
       </div>
 
