@@ -621,7 +621,7 @@
     if (num($('d-min-n').value) !== 0) p.set('dmin', $('d-min-n').value);
     if (num($('d-max-n').value) !== MAX_DIST) p.set('dmax', $('d-max-n').value);
     var qs = p.toString();
-    try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) { /* file:// may block this */ }
+    try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* file:// may block this */ }
   }
 
   function readUrl() {
@@ -1096,6 +1096,45 @@
   function refreshDynamic() {
     answerQ7(); answerQ8(); answerQ9(); answerQ10();
   }
+
+  // ---------- views: home, tabs, and the question menu ----------
+  // Each view is one section. Only the chosen section is shown, and its address is the hash (for example #q3).
+  var VIEWS = { home: 'home', explore: 'explore', map: 'map-section', compare: 'compare',
+                insights: 'insights', methods: 'data-methods' };
+  for (var qi = 1; qi <= 10; qi++) VIEWS['q' + qi] = 'q' + qi;
+
+  function showView(name) {
+    var key = VIEWS[name] ? name : 'home';
+    var sectionId = VIEWS[key];
+    Array.prototype.forEach.call(document.querySelectorAll('main > section'), function (s) {
+      s.hidden = s.id !== sectionId;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.site-nav a[data-view]'), function (a) {
+      var on = a.getAttribute('data-view') === key;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var isQ = /^q\d+$/.test(key);
+    var qs = $('q-select');
+    qs.value = isQ ? key : '';
+    qs.classList.toggle('is-active', isQ);
+    if (mapObj && sectionId === 'map-section') mapObj.invalidateSize();
+    // The browser scrolls to the hash target after this runs, so scroll to the menu once that is done
+    setTimeout(function () { document.querySelector('.site-nav').scrollIntoView(); }, 0);
+  }
+
+  function routeFromHash() {
+    var name = (location.hash || '#home').slice(1);
+    if (name === 'map-section') name = 'map';
+    if (name === 'data-methods') name = 'methods';
+    showView(name);
+  }
+
+  $('q-select').addEventListener('change', function () {
+    if (this.value) location.hash = this.value;
+  });
+  window.addEventListener('hashchange', routeFromHash);
+  routeFromHash();
 
   // ---------- theme toggle ----------
   function currentTheme() {

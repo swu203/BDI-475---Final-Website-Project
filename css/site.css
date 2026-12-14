@@ -103,10 +103,27 @@ p { margin: 0 0 0.9rem; }
 .skip-link:focus { left: 1rem; top: 1rem; background: var(--surface); color: var(--ink); padding: 0.4rem 0.7rem; border-radius: 6px; z-index: 10; }
 
 /* Sections are clearly separated */
-main > section { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--rule); }
-main > section:first-of-type { margin-top: 1.5rem; border-top: 0; padding-top: 0; }
+[hidden] { display: none !important; }
+main > section { margin-top: 2rem; }
 section section { margin-top: 0; }
-section + section { margin-top: 2.5rem; }
+
+/* Navigation: one bar of tabs and the question menu, same palette as the controls */
+.site-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 1.25rem 0 0; }
+.site-nav a, .site-nav select {
+  font: inherit; font-size: 0.95rem; font-weight: 600; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--field-border); border-radius: 999px;
+  padding: 0.4rem 0.95rem; text-decoration: none; line-height: 1.4;
+}
+.site-nav select { appearance: auto; cursor: pointer; }
+.site-nav a:hover, .site-nav select:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.site-nav a.is-active, .site-nav select.is-active { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+
+/* Home page cards link to each view */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+.card-link { display: block; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.1rem; color: var(--ink); text-decoration: none; }
+.card-link:hover { background: var(--accent-soft); border-color: var(--accent); }
+.card-link h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+.card-link p { margin: 0; font-size: 0.92rem; color: var(--ink-muted); }
 h2 + .rule, h2 + .answer { margin-top: 0; }
 
 /* Buttons and controls (styled in round 2) */
