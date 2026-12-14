@@ -465,14 +465,14 @@
     function addMarker(key, pos, color, label, onPick) {
       if (!pos || !isFinite(pos.lat)) return;
       var radius = Math.max(6, Math.min(16, Math.sqrt(pos.n) / 4));
-      var m = L.circleMarker([pos.lat, pos.lon], { radius: radius, color: color, fillColor: color, fillOpacity: 0.75, weight: 1 });
+      var m = L.circleMarker([pos.lat, pos.lon], { radius: radius, color: color, fillColor: color, fillOpacity: 0.8, weight: 1 });
       m.bindTooltip(label + ': ' + count(pos.n) + ' sales');
       m.on('click', onPick);
       m.addTo(mapObj);
       mapMarkers[key] = m;
     }
     CITIES.forEach(function (c) {
-      addMarker('city:' + c, CITY_POS[c], '#1d4ed8', c, function () {
+      addMarker('city:' + c, CITY_POS[c], '#6b7685', c, function () {
         $('f-city').value = c;
         refreshAll();
       });
@@ -490,7 +490,7 @@
     Object.keys(mapMarkers).forEach(function (key) {
       var selected = (key.indexOf('city:') === 0 && f.city === key.slice(5)) ||
                      (key.indexOf('uni:') === 0 && f.campus === key.slice(4));
-      mapMarkers[key].setStyle({ weight: selected ? 4 : 1 });
+      mapMarkers[key].setStyle({ weight: selected ? 4 : 1, color: selected ? '#0f766e' : mapMarkers[key].options.fillColor });
     });
   }
 
