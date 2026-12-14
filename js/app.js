@@ -425,9 +425,12 @@
     setText('kpi-dom', st.dom == null ? '—' : d1(st.dom) + ' days');
     setText('kpi-miles', st.miles == null ? '—' : d1(st.miles) + ' mi');
     var cityCount = new Set(rows.map(function (r) { return r.city; })).size;
-    setText('explore-summary', count(st.n) + (st.n === 1 ? ' sale' : ' sales') + ' in ' +
-      count(cityCount) + (cityCount === 1 ? ' city' : ' cities') + ' match these filters.' +
-      (st.n === 0 ? ' Loosen a filter to see results.' : ''));
+    if (st.n === 0) {
+      setText('explore-summary', 'No sales match these filters. Try a wider price range, or set a feature filter back to Any.');
+    } else {
+      setText('explore-summary', count(st.n) + (st.n === 1 ? ' sale' : ' sales') + ' in ' +
+        count(cityCount) + (cityCount === 1 ? ' city' : ' cities') + ' match these filters.');
+    }
 
     var cityRows = [];
     groupBy(rows, function (r) { return r.city; }).forEach(function (rs, c) {
@@ -492,6 +495,11 @@
       return exploreSort.dir * (x - y) || a.name.localeCompare(b.name);
     });
     var tbody = htmlEl('tbody');
+    if (!rows.length) {
+      var empty = htmlEl('tr');
+      empty.appendChild(htmlEl('td', { colspan: EXPLORE_COLS.length, 'data-label': 'Results' }, 'No cities match these filters.'));
+      tbody.appendChild(empty);
+    }
     rows.forEach(function (r) {
       var tr = htmlEl('tr');
       EXPLORE_COLS.forEach(function (col, i) {
