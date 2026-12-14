@@ -407,6 +407,14 @@
     { key: 'miles', label: 'Median miles to campus', fmt: function (v) { return d1(v); } }
   ];
 
+  // Two chevrons, one above the other; CSS highlights the one that matches the sort direction
+  function sortIcon() {
+    var svg = svgEl('svg', { viewBox: '0 0 10 14', 'class': 'sort-icon', 'aria-hidden': 'true', focusable: 'false' });
+    svg.appendChild(svgEl('path', { 'class': 'up', d: 'M5 0 L10 6 H0 Z' }));
+    svg.appendChild(svgEl('path', { 'class': 'down', d: 'M5 14 L0 8 H10 Z' }));
+    return svg;
+  }
+
   function renderExploreTable() {
     var table = $('explore-table');
     clear(table);
@@ -417,7 +425,9 @@
       var sorted = exploreSort.key === col.key;
       if (sorted) th.setAttribute('aria-sort', exploreSort.dir > 0 ? 'ascending' : 'descending');
       else th.setAttribute('aria-sort', 'none');
-      var btn = htmlEl('button', { type: 'button', 'data-key': col.key }, col.label);
+      var btn = htmlEl('button', { type: 'button', 'data-key': col.key });
+      btn.appendChild(document.createTextNode(col.label));
+      btn.appendChild(sortIcon());
       btn.addEventListener('click', function () {
         if (exploreSort.key === col.key) exploreSort.dir = -exploreSort.dir;
         else { exploreSort.key = col.key; exploreSort.dir = col.text ? 1 : -1; }

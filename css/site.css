@@ -110,11 +110,16 @@ section + section { margin-top: 2.5rem; }
 h2 + .rule, h2 + .answer { margin-top: 0; }
 
 /* Buttons and controls (styled in round 2) */
+/* Buttons respond on hover and show focus */
 .theme-toggle, .button {
-  font: inherit; font-size: 0.9rem; color: var(--ink);
-  background: var(--surface-alt); border: 1px solid var(--field-border);
-  border-radius: 6px; padding: 0.4rem 0.8rem; cursor: pointer;
+  font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--field-border);
+  border-radius: 6px; padding: 0.45rem 0.9rem; cursor: pointer;
+  box-shadow: var(--shadow); transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
+.theme-toggle:hover, .button:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.theme-toggle:active, .button:active { transform: translateY(1px); }
+.theme-toggle:focus-visible, .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -129,11 +134,23 @@ h2 + .rule, h2 + .answer { margin-top: 0; }
 .field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; min-width: 0; }
 .field.wide { grid-column: span 2; }
 @media (max-width: 480px) { .field.wide { grid-column: auto; } }
+/* Inputs and selects match the site; selects get their own chevron */
 .field input, .field select, .controls input, .controls select {
-  font: inherit; color: var(--ink); background: var(--field-bg);
-  border: 1px solid var(--field-border); border-radius: 6px; padding: 0.4rem 0.55rem;
-  width: 100%; min-width: 0;
+  font: inherit; color: var(--ink); background-color: var(--field-bg);
+  border: 1px solid var(--field-border); border-radius: 6px; padding: 0.45rem 0.6rem;
+  width: 100%; min-width: 0; transition: border-color 120ms ease, box-shadow 120ms ease;
 }
+.field select, .controls select {
+  appearance: none; -webkit-appearance: none; padding-right: 2.1rem; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235a6370' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.75rem center;
+}
+.field input:hover, .field select:hover, .controls input:hover, .controls select:hover { border-color: var(--ink-muted); }
+.field input:focus, .field select:focus, .controls input:focus, .controls select:focus {
+  outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent);
+}
+input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+input[type="range"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .range-pair { display: grid; grid-template-columns: 1fr 5.5rem; gap: 0.4rem 0.6rem; align-items: center; }
 .range-pair input[type="range"] { width: 100%; }
 .filter-actions { display: flex; justify-content: flex-end; margin-top: 0.9rem; }
@@ -197,10 +214,16 @@ td { color: var(--ink); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 th button {
   font: inherit; font-weight: 600; font-size: 0.85rem; color: var(--ink); background: none; border: 0;
-  padding: 0; cursor: pointer; text-align: inherit;
+  padding: 0.2rem 0; cursor: pointer; text-align: inherit;
 }
-th[aria-sort="ascending"]::after { content: " \25B2"; font-size: 0.75em; }
-th[aria-sort="descending"]::after { content: " \25BC"; font-size: 0.75em; }
+/* Sort indicator: an icon with two chevrons; the active direction is highlighted */
+th button { display: inline-flex; align-items: center; gap: 0.35rem; }
+th button:hover { color: var(--accent); }
+th button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+.sort-icon { width: 0.65rem; height: 0.85rem; flex: 0 0 auto; }
+.sort-icon .up, .sort-icon .down { fill: var(--quiet-strong); opacity: 0.55; }
+th[aria-sort="ascending"] .sort-icon .up, th[aria-sort="descending"] .sort-icon .down { fill: var(--accent); opacity: 1; }
+th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--accent); }
 @media (max-width: 640px) {
   table.card-table thead { display: none; }
   table.card-table, table.card-table tbody, table.card-table tr { display: block; width: 100%; }
