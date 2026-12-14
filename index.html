@@ -267,8 +267,11 @@
 
       <div id="insight-1">
         <h3>Insight 1. Pick one data-quality problem from the "Five things that will bite you" section of the data description sheet. Explain how you handled it, and how it changed the analysis results.</h3>
-        <p class="answer" id="ins1-answer"></p>
-        <p id="ins1-effect"></p>
+        <div class="written">
+          <p id="ins1-problem"></p>
+          <p id="ins1-handling">I applied the price scope, $10,000 to $5,000,000 inclusive, to every question except Q2, which uses all rows as the question asks. The rule removes obvious errors and a few very high sales that may be real, and it uses the same rule everywhere so the answers can be compared.</p>
+          <p id="ins1-effect"></p>
+        </div>
         <p class="rule" id="ins1-rule"></p>
         <div class="legend" aria-hidden="true">
           <span class="lg-with">All rows</span>
@@ -283,16 +286,18 @@
 
       <div id="insight-2">
         <h3>Insight 2. Discuss how using a coding agent to perform the analysis was different from performing the analysis yourself with pandas or SQL in a Jupyter notebook, and which method you prefer.</h3>
-        <p class="answer">Using a coding agent was much faster and easier than doing the analysis myself in pandas or SQL, and I prefer the coding agent. I could describe a question in plain words, and the agent wrote the query, ran it, and turned the result into a chart and a written answer in a few minutes. In a notebook, I would have written each cell, checked each result, and rebuilt each chart by hand, which takes far longer.</p>
-        <p>Some examples from this project:</p>
-        <ul>
-          <li><strong>A step that went faster:</strong> Removing the sales with no listing date changed every question at once. It took one change to the loader, and the page recalculated Q1 to Q10 from the smaller set. In a notebook, I would have had to rerun each cell that depends on the data.</li>
-          <li><strong>A mistake the agent made, and how I caught it:</strong> The first clone pulled in a repository that had no data file. I caught it when the file list did not include the CSV, and I attached the correct repository.</li>
-          <li><strong>A second mistake:</strong> The Q1 median prices showed cents, such as $876,985.50, which broke the rule to round prices to whole dollars. I caught it by checking the output against the rounding rule and changed the page to show whole dollars.</li>
-          <li><strong>A third mistake:</strong> The Q9 year selector defaulted to 2026, which has sales only through March. The chart looked like a real result. I caught it on review, changed the default to 2025, and added the last sale date to the explanation.</li>
-          <li><strong>Something that would have been harder in a notebook:</strong> Q7 to Q10 each have controls, and the answer and chart must update whenever a setting changes. In a notebook, I would have had to build those as widgets. Here, the page recomputes them on every change.</li>
-        </ul>
-        <p class="rule">I did not time a notebook version of this analysis, so the speed comparison is my estimate. Every number on the page was also checked against a separate Python calculation, because a fast answer can still be wrong.</p>
+        <div class="written">
+          <p>I prefer the coding agent to a notebook. Describing a question in plain words got me a working answer, chart, and table in minutes. In a pandas or SQL notebook, I would have written each cell, checked each result, and rebuilt each chart by hand. Every change to the cleaning rules would have meant rerunning a chain of cells. The agent handled that routine work, so I could spend my time on the decisions: which price rule to use, how to treat blank listing dates, and whether a result made sense.</p>
+          <p>The agent is fast, but it is not always right, so the speed only helps when the results are checked. Examples from this project:</p>
+          <ul>
+            <li><strong>Faster:</strong> Removing the sales with no listing date changed every question at once. It took one change to the loader, and Q1 to Q10 recalculated from the smaller set.</li>
+            <li><strong>Mistake:</strong> The first clone pulled in a repository with no data file. I caught it because the CSV was missing from the file list, and I attached the correct repository.</li>
+            <li><strong>Mistake:</strong> The Q1 medians showed cents, such as $876,985.50, which broke the whole-dollar rule. I caught it by checking the output against the rounding rules.</li>
+            <li><strong>Mistake:</strong> The Q9 year defaulted to 2026, which has sales only through March, so a partial year looked like a real result. I changed the default to 2025.</li>
+            <li><strong>Harder in a notebook:</strong> Q7 to Q10 each have controls whose answers and charts must update on every change. In a notebook, I would have built those as widgets.</li>
+          </ul>
+          <p>I did not time a notebook version, so the speed comparison is my estimate. I checked every number against a separate Python calculation, because a fast answer can still be wrong.</p>
+        </div>
       </div>
     </section>
   </main>
@@ -942,16 +947,17 @@
       var removed = priced.length - valid.length;
       var minP = Math.min.apply(null, allPrices), maxP = Math.max.apply(null, allPrices);
 
-      setText('ins1-answer', 'Problem: impossible prices. In the ' + count(priced.length) + ' sales used here, ' +
+      setText('ins1-problem', 'The data description sheet lists impossible prices under "Five things that will bite you." In the ' + count(priced.length) + ' sales used here, ' +
         count(under) + ' are under $' + count(SCOPE_MIN) + ' (lowest: ' + usd(minP) + ') and ' + count(over) +
-        ' are over $' + count(SCOPE_MAX) + ' (highest: ' + usd(maxP) + '). Handling: I applied the price scope, $' +
-        count(SCOPE_MIN) + ' to $' + count(SCOPE_MAX) + ' inclusive, to every question except Q2, which uses all rows as the question asks.');
+        ' are over $' + count(SCOPE_MAX) + ' (highest: ' + usd(maxP) + '). A sale at ' + usd(minP) +
+        ' cannot be a real market sale, and a sale at ' + usd(maxP) + ' is far above the typical price in these towns.');
       var b = biggest.items[0].e;
-      setText('ins1-effect', 'Effect: the rule removes ' + count(removed) + ' sales. The highest median before the rule (all rows) is ' +
+      setText('ins1-effect', 'Effect: the rule removes ' + count(removed) + ' sales. The top median city does not change: the highest median before the rule (all rows) is ' +
         andJoin(before.items.map(function (e) { return e.name; })) + ' at ' + usd(before.value) + '; after the rule it is ' +
         andJoin(after.items.map(function (e) { return e.name; })) + ' at ' + usd(after.value) + '. The largest change in a city\'s mean is ' +
         b.name + ': ' + usd(b.meanAll) + ' with all rows against ' + usd(b.meanValid) + ' with valid prices, a ' +
-        (b.meanValid < b.meanAll ? 'fall' : 'rise') + ' of ' + pct(Math.abs(b.shift) * b.meanValid / b.meanAll) + '.');
+        (b.meanValid < b.meanAll ? 'fall' : 'rise') + ' of ' + pct(Math.abs(b.shift) * b.meanValid / b.meanAll) +
+        '. The mean moves more than the median because a few very high or very low sales pull it, so the rule matters most for averages.');
       setText('ins1-rule', 'Mean and median per city, before the rule (all rows) and after it (valid prices only). Sales removed by the rule are the difference in the Sales removed column.');
 
       drawBars($('ins1-chart'), entries.map(function (e) { return { label: e.name, values: [e.meanAll, e.meanValid] }; }),
