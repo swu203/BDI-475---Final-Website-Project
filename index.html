@@ -28,7 +28,65 @@
       <button type="button" class="theme-toggle" id="theme-toggle">Dark mode</button>
     </div>
 
-    <section id="explore" aria-labelledby="explore-title">
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#home" data-view="home">Home</a>
+      <a href="#explore" data-view="explore">Explore</a>
+      <a href="#map-section" data-view="map">Map</a>
+      <a href="#compare" data-view="compare">Compare</a>
+      <a href="#charts" data-view="charts">Chart comparison</a>
+      <select id="q-select" aria-label="Choose a question to read its answer">
+        <option value="">Questions Q1 to Q10</option>
+        <option value="q1">Q1. Highest median price</option>
+        <option value="q2">Q2. Mean above median</option>
+        <option value="q3">Q3. Rank changes</option>
+        <option value="q4">Q4. Change from 2024 to 2025</option>
+        <option value="q5">Q5. Days on market</option>
+        <option value="q6">Q6. Tax as a share of price</option>
+        <option value="q7">Q7. Lowest median by bedrooms</option>
+        <option value="q8">Q8. Shortest days on market</option>
+        <option value="q9">Q9. Sales by month</option>
+        <option value="q10">Q10. Median distance to campus</option>
+      </select>
+      <a href="#insights" data-view="insights">Insights</a>
+      <a href="#data-methods" data-view="methods">Data and methods</a>
+    </nav>
+
+    <section id="home" aria-labelledby="home-title">
+      <h2 id="home-title">Home</h2>
+      <p>This report answers ten questions about college-town home sales. Each answer is computed in your browser from the data file, and each chart matches its answer. Use the menu above to open a view. Each view opens on its own, and the Insights view holds both insights.</p>
+      <div class="card-grid">
+        <a class="card-link" href="#explore">
+          <h3>Explore</h3>
+          <p>Filter the sales by campus area, city, year, bedrooms, price, distance, and home features.</p>
+        </a>
+        <a class="card-link" href="#map-section">
+          <h3>Map</h3>
+          <p>See where each campus area and city is. Select a place to filter the page to it.</p>
+        </a>
+        <a class="card-link" href="#compare">
+          <h3>Compare</h3>
+          <p>Put two campus areas or cities side by side.</p>
+        </a>
+        <a class="card-link" href="#charts">
+          <h3>Chart comparison</h3>
+          <p>Use the same filters on any number of charts, and read how they differ.</p>
+        </a>
+        <a class="card-link" href="#q1">
+          <h3>Questions Q1 to Q10</h3>
+          <p>Choose a question from the menu to read its written answer and chart.</p>
+        </a>
+        <a class="card-link" href="#insights">
+          <h3>Insights</h3>
+          <p>A data-quality problem and how it changed the results, and a reflection on using a coding agent.</p>
+        </a>
+        <a class="card-link" href="#data-methods">
+          <h3>Data and methods</h3>
+          <p>The rules used for prices, days on market, and missing values, with the dataset source.</p>
+        </a>
+      </div>
+    </section>
+
+    <section id="explore" hidden aria-labelledby="explore-title">
       <h2 id="explore-title">Explore: filter the sales</h2>
       <p class="rule">Filters apply to this section, the map, and the comparison. Q1 to Q6 always show the full set of sales. Your filter settings are saved in the page address, so a copied link opens the same view.</p>
       <div class="panel">
@@ -119,13 +177,13 @@
       <table id="explore-table"></table>
     </section>
 
-    <section id="map-section" aria-labelledby="map-title">
+    <section id="map-section" hidden aria-labelledby="map-title">
       <h2 id="map-title">Map: campus areas and cities</h2>
       <p class="rule" id="map-note">Loading the map…</p>
       <div id="map" role="region" aria-label="Map of campus areas and cities"></div>
     </section>
 
-    <section id="compare" aria-labelledby="compare-title">
+    <section id="compare" hidden aria-labelledby="compare-title">
       <h2 id="compare-title">Compare two campus areas or cities</h2>
       <p class="rule">The comparison uses the year, bedroom, price, distance, and feature filters. It ignores the campus and city filters so you can pick any two places.</p>
       <div class="controls">
@@ -143,7 +201,27 @@
       <table id="cmp-table"></table>
     </section>
 
-    <section id="q1" aria-labelledby="q1-title">
+    <section id="charts" hidden aria-labelledby="charts-title">
+      <h2 id="charts-title">Chart comparison: add any number of charts</h2>
+      <p class="rule">Set the filters once. Each chart uses them, and you can add as many charts as you like. The description at the bottom compares the charts as they are now.</p>
+      <div class="panel">
+        <div id="c-filters"></div>
+      </div>
+      <div class="controls chart-add">
+        <label class="field">New chart
+          <select id="c-add-type"></select>
+        </label>
+        <button type="button" class="button" id="c-add">Add chart</button>
+      </div>
+      <p class="rule" id="c-summary"></p>
+      <div id="c-cards" class="chart-cards"></div>
+      <div class="panel chart-diff" aria-live="polite">
+        <h3>How the charts differ</h3>
+        <div id="c-diff"></div>
+      </div>
+    </section>
+
+    <section id="q1" hidden aria-labelledby="q1-title">
       <h2 id="q1-title">Q1. Which city has the highest median sale price?</h2>
       <p class="answer" id="q1-answer"></p>
       <p class="rule" id="q1-rule"></p>
@@ -153,7 +231,7 @@
       <table id="q1-table"></table>
     </section>
 
-    <section id="q2" aria-labelledby="q2-title">
+    <section id="q2" hidden aria-labelledby="q2-title">
       <h2 id="q2-title">Q2. Which city's mean sale price is furthest above its median?</h2>
       <p class="answer" id="q2-answer"></p>
       <p class="rule" id="q2-rule"></p>
@@ -168,7 +246,7 @@
       <table id="q2-table"></table>
     </section>
 
-    <section id="q3" aria-labelledby="q3-title">
+    <section id="q3" hidden aria-labelledby="q3-title">
       <h2 id="q3-title">Q3. Which cities change rank when the price rule is applied?</h2>
       <p class="answer" id="q3-answer"></p>
       <p class="rule" id="q3-rule"></p>
@@ -180,7 +258,7 @@
       <table id="q3-table"></table>
     </section>
 
-    <section id="q4" aria-labelledby="q4-title">
+    <section id="q4" hidden aria-labelledby="q4-title">
       <h2 id="q4-title">Q4. How did the median sale price change from 2024 to 2025, by campus area?</h2>
       <p class="answer" id="q4-answer"></p>
       <p class="rule" id="q4-rule"></p>
@@ -190,7 +268,7 @@
       <table id="q4-table"></table>
     </section>
 
-    <section id="q5" aria-labelledby="q5-title">
+    <section id="q5" hidden aria-labelledby="q5-title">
       <h2 id="q5-title">Q5. What is the median days on market, by campus area?</h2>
       <p class="answer" id="q5-answer"></p>
       <p class="rule" id="q5-rule"></p>
@@ -200,7 +278,7 @@
       <table id="q5-table"></table>
     </section>
 
-    <section id="q6" aria-labelledby="q6-title">
+    <section id="q6" hidden aria-labelledby="q6-title">
       <h2 id="q6-title">Q6. What is the annual property tax as a percent of sale price, by campus area?</h2>
       <p class="answer" id="q6-answer"></p>
       <p class="rule" id="q6-rule"></p>
@@ -210,7 +288,7 @@
       <table id="q6-table"></table>
     </section>
 
-    <section id="q7" aria-labelledby="q7-title">
+    <section id="q7" hidden aria-labelledby="q7-title">
       <h2 id="q7-title">Q7. Which city has the lowest median sale price for a chosen number of bedrooms?</h2>
       <div class="controls">
         <label>Bedrooms (exact)
@@ -225,7 +303,7 @@
       <table id="q7-table"></table>
     </section>
 
-    <section id="q8" aria-labelledby="q8-title">
+    <section id="q8" hidden aria-labelledby="q8-title">
       <h2 id="q8-title">Q8. Which city has the shortest median days on market in a chosen price range?</h2>
       <div class="controls">
         <label>Minimum price ($)
@@ -243,7 +321,7 @@
       <table id="q8-table"></table>
     </section>
 
-    <section id="q9" aria-labelledby="q9-title">
+    <section id="q9" hidden aria-labelledby="q9-title">
       <h2 id="q9-title">Q9. How many sales were recorded each month for a chosen city and year?</h2>
       <div class="controls">
         <label>City
@@ -263,7 +341,7 @@
       <table id="q9-table"></table>
     </section>
 
-    <section id="q10" aria-labelledby="q10-title">
+    <section id="q10" hidden aria-labelledby="q10-title">
       <h2 id="q10-title">Q10. What is the median distance to campus for sales that meet chosen conditions?</h2>
       <div class="controls">
         <label>Campus area
@@ -285,7 +363,7 @@
       </figure>
     </section>
 
-    <section id="insights" aria-labelledby="insights-title">
+    <section id="insights" hidden aria-labelledby="insights-title">
       <h2 id="insights-title">Insights</h2>
 
       <div id="insight-1">
@@ -323,7 +401,7 @@
       </div>
     </section>
 
-    <section id="data-methods" aria-labelledby="methods-title">
+    <section id="data-methods" hidden aria-labelledby="methods-title">
       <h2 id="methods-title">Data and methods</h2>
       <p>The data is the College-town home sales dataset, version 1.0 (2026), collected in March 2026 from public property listings across 14 US college towns. The file is <code>data/college_town_home_sales.csv</code>. Full details are in <code>docs/data_description_sheet.md</code>.</p>
 

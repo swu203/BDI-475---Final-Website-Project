@@ -364,23 +364,24 @@
   }
 
   // ---------- filters ----------
-  function readFilters() {
-    var dmin = clamp(num($('d-min-n').value), 0, MAX_DIST), dmax = clamp(num($('d-max-n').value), 0, MAX_DIST);
+  function readFilters(p) {
+    p = p || '';
+    var dmin = clamp(num($(p + 'd-min-n').value), 0, MAX_DIST), dmax = clamp(num($(p + 'd-max-n').value), 0, MAX_DIST);
     if (!isFinite(dmin)) dmin = 0;
     if (!isFinite(dmax)) dmax = MAX_DIST;
-    var pmin = num($('f-pmin').value), pmax = num($('f-pmax').value);
+    var pmin = num($(p + 'f-pmin').value), pmax = num($(p + 'f-pmax').value);
     return {
-      campus: $('f-campus').value,
-      city: $('f-city').value,
-      year: $('f-year').value,
-      beds: $('f-beds').value,
+      campus: $(p + 'f-campus').value,
+      city: $(p + 'f-city').value,
+      year: $(p + 'f-year').value,
+      beds: $(p + 'f-beds').value,
       pmin: isFinite(pmin) ? pmin : SCOPE_MIN,
       pmax: isFinite(pmax) ? pmax : SCOPE_MAX,
       dmin: dmin,
       dmax: dmax,
-      garage: $('f-garage').value,
-      basement: $('f-basement').value,
-      fireplace: $('f-fireplace').value
+      garage: $(p + 'f-garage').value,
+      basement: $(p + 'f-basement').value,
+      fireplace: $(p + 'f-fireplace').value
     };
   }
 
@@ -621,7 +622,7 @@
     if (num($('d-min-n').value) !== 0) p.set('dmin', $('d-min-n').value);
     if (num($('d-max-n').value) !== MAX_DIST) p.set('dmax', $('d-max-n').value);
     var qs = p.toString();
-    try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) { /* file:// may block this */ }
+    try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* file:// may block this */ }
   }
 
   function readUrl() {
@@ -1045,44 +1046,47 @@
   }
 
   // Distance sliders and number inputs stay in sync; min is never above max
-  function distChanged(which) {
-    var mn = num($('d-min-n').value), mx = num($('d-max-n').value);
+  function distChanged(which, p) {
+    p = p || '';
+    var mn = num($(p + 'd-min-n').value), mx = num($(p + 'd-max-n').value);
     if (isFinite(mn) && isFinite(mx) && mn > mx) {
-      if (which === 'min') { mx = mn; $('d-max-n').value = mx; }
-      else { mn = mx; $('d-min-n').value = mn; }
+      if (which === 'min') { mx = mn; $(p + 'd-max-n').value = mx; }
+      else { mn = mx; $(p + 'd-min-n').value = mn; }
     }
-    $('d-min-s').value = isFinite(mn) ? mn : 0;
-    $('d-max-s').value = isFinite(mx) ? mx : MAX_DIST;
-    refreshAll();
+    $(p + 'd-min-s').value = isFinite(mn) ? mn : 0;
+    $(p + 'd-max-s').value = isFinite(mx) ? mx : MAX_DIST;
+    afterChange(p);
   }
 
-  function bindRange() {
+  function bindRange(p) {
+    p = p || '';
     ['min', 'max'].forEach(function (which) {
-      $('d-' + which + '-s').addEventListener('input', function () {
-        $('d-' + which + '-n').value = $('d-' + which + '-s').value;
-        distChanged(which);
+      $(p + 'd-' + which + '-s').addEventListener('input', function () {
+        $(p + 'd-' + which + '-n').value = $(p + 'd-' + which + '-s').value;
+        distChanged(which, p);
       });
-      $('d-' + which + '-n').addEventListener('input', function () {
-        var v = clamp(num($('d-' + which + '-n').value), 0, MAX_DIST);
-        if (isFinite(v)) $('d-' + which + '-s').value = v;
-        distChanged(which);
+      $(p + 'd-' + which + '-n').addEventListener('input', function () {
+        var v = clamp(num($(p + 'd-' + which + '-n').value), 0, MAX_DIST);
+        if (isFinite(v)) $(p + 'd-' + which + '-s').value = v;
+        distChanged(which, p);
       });
     });
   }
 
-  function resetFilters() {
-    $('f-campus').value = 'all';
-    $('f-city').value = 'all';
-    $('f-year').value = 'all';
-    $('f-beds').value = 'any';
-    $('f-pmin').value = SCOPE_MIN;
-    $('f-pmax').value = SCOPE_MAX;
-    $('d-min-n').value = 0; $('d-min-s').value = 0;
-    $('d-max-n').value = MAX_DIST; $('d-max-s').value = MAX_DIST;
-    $('f-garage').value = 'any';
-    $('f-basement').value = 'any';
-    $('f-fireplace').value = 'any';
-    refreshAll();
+  function resetFilters(p) {
+    p = p || '';
+    $(p + 'f-campus').value = 'all';
+    $(p + 'f-city').value = 'all';
+    $(p + 'f-year').value = 'all';
+    $(p + 'f-beds').value = 'any';
+    $(p + 'f-pmin').value = SCOPE_MIN;
+    $(p + 'f-pmax').value = SCOPE_MAX;
+    $(p + 'd-min-n').value = 0; $(p + 'd-min-s').value = 0;
+    $(p + 'd-max-n').value = MAX_DIST; $(p + 'd-max-s').value = MAX_DIST;
+    $(p + 'f-garage').value = 'any';
+    $(p + 'f-basement').value = 'any';
+    $(p + 'f-fireplace').value = 'any';
+    afterChange(p);
   }
 
   function refreshAll() {
@@ -1096,6 +1100,209 @@
   function refreshDynamic() {
     answerQ7(); answerQ8(); answerQ9(); answerQ10();
   }
+
+  // ---------- chart comparison tab ----------
+  // The chart tab has its own copy of the filters (ids start with "c-"). Any number of charts can be added.
+  var CP = 'c-';
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var CHART_METRICS = {
+    'price-city': { title: 'Median sale price by city', group: 'city', kind: 'median', field: 'price', fmt: usd },
+    'mean-city': { title: 'Mean sale price by city', group: 'city', kind: 'mean', field: 'price', fmt: usd },
+    'n-city': { title: 'Number of sales by city', group: 'city', kind: 'count', fmt: count },
+    'price-uni': { title: 'Median sale price by campus area', group: 'uni', kind: 'median', field: 'price', fmt: usd },
+    'dom-uni': { title: 'Median days on market by campus area', group: 'uni', kind: 'dom', fmt: function (v) { return d1(v) + ' days'; } },
+    'miles-uni': { title: 'Median miles to campus by campus area', group: 'uni', kind: 'median', field: 'miles', fmt: function (v) { return d1(v) + ' mi'; } },
+    'n-month': { title: 'Sales by month of sale', group: 'month', kind: 'count', fmt: count }
+  };
+  var GROUP_NAMES = { city: 'cities', uni: 'campus areas', month: 'months' };
+  var CHARTS = [];
+  var chartSeq = 0;
+
+  function metricValue(m, rs) {
+    if (m.kind === 'count') return rs.length;
+    if (m.kind === 'dom') {
+      var d = rs.filter(function (r) { return r.contract; }).map(function (r) { return daysBetween(r.list, r.contract); });
+      return median(d);
+    }
+    var vals = rs.map(function (r) { return r[m.field]; }).filter(isFinite);
+    return m.kind === 'mean' ? mean(vals) : median(vals);
+  }
+
+  // Bars for one chart: one bar per city, campus area, or month, sorted high to low (months in calendar order)
+  function chartItems(key, rows) {
+    var m = CHART_METRICS[key];
+    var sourceRows = m.group === 'month' ? rows.filter(function (r) { return r.sale; }) : rows;
+    var field = m.group === 'city' ? 'city' : m.group === 'uni' ? 'uni' : 'month';
+    var items = [];
+    groupBy(sourceRows, function (r) { return String(r[field]); }).forEach(function (rs, k) {
+      var v = metricValue(m, rs);
+      if (v == null || !isFinite(v)) return;
+      var label = m.group === 'month' ? MONTHS[Number(k) - 1] : k;
+      items.push({ key: k, label: label, value: v, n: rs.length });
+    });
+    if (m.group === 'month') items.sort(function (a, b) { return Number(a.key) - Number(b.key); });
+    else items.sort(function (a, b) { return b.value - a.value; });
+    items.forEach(function (it, i) { it.cls = i === 0 && m.group !== 'month' ? 'bar-hi' : 'bar-muted'; });
+    if (m.group === 'month') {
+      var top = items.reduce(function (best, it) { return !best || it.value > best.value ? it : best; }, null);
+      if (top) top.cls = 'bar-hi';
+    }
+    return items;
+  }
+
+  function chartOptions(sel, selected) {
+    clear(sel);
+    Object.keys(CHART_METRICS).forEach(function (k) {
+      sel.appendChild(htmlEl('option', { value: k }, CHART_METRICS[k].title));
+    });
+    sel.value = selected;
+  }
+
+  function renderChartCards() {
+    var box = $('c-cards');
+    clear(box);
+    CHARTS.forEach(function (c, idx) {
+      var card = htmlEl('div', { 'class': 'panel chart-card' });
+      var head = htmlEl('div', { 'class': 'chart-card-head' });
+      head.appendChild(htmlEl('span', { 'class': 'chart-num' }, 'Chart ' + (idx + 1)));
+      var lab = htmlEl('label', { 'class': 'field' }, 'Measure');
+      var sel = htmlEl('select', { 'aria-label': 'Measure for chart ' + (idx + 1) });
+      chartOptions(sel, c.key);
+      sel.addEventListener('change', function () { c.key = sel.value; renderCharts(); });
+      lab.appendChild(sel);
+      head.appendChild(lab);
+      var rm = htmlEl('button', { type: 'button', 'class': 'button' }, 'Remove');
+      rm.addEventListener('click', function () { CHARTS.splice(idx, 1); renderChartCards(); renderCharts(); });
+      head.appendChild(rm);
+      card.appendChild(head);
+      c.body = htmlEl('div', { 'class': 'chart-body' });
+      card.appendChild(c.body);
+      box.appendChild(card);
+    });
+  }
+
+  function renderCharts() {
+    var f = readFilters(CP);
+    var rows = applyFilters(f, false);
+    setText('c-summary', rows.length === 0
+      ? 'No sales match these filters. Widen the filters to see the charts.'
+      : count(rows.length) + (rows.length === 1 ? ' sale matches' : ' sales match') + ' these filters.');
+    CHARTS.forEach(function (c, idx) {
+      var m = CHART_METRICS[c.key];
+      c.items = chartItems(c.key, rows);
+      clear(c.body);
+      c.body.appendChild(htmlEl('p', { 'class': 'chart-title' }, 'Chart ' + (idx + 1) + ': ' + m.title));
+      var bars = htmlEl('div', { 'class': 'chart-bars' });
+      c.body.appendChild(bars);
+      barsH(bars, c.items, m.fmt);
+    });
+    renderDifferences();
+  }
+
+  // Plain-language description of how the charts differ, built from the current numbers
+  function renderDifferences() {
+    var box = $('c-diff');
+    clear(box);
+    function line(text) { box.appendChild(htmlEl('p', {}, text)); }
+    var ready = CHARTS.map(function (c, i) { return { c: c, n: i + 1, m: CHART_METRICS[c.key], items: c.items || [] }; })
+      .filter(function (x) { return x.items.length; });
+    if (CHARTS.length === 0) { line('Add a chart to see its description here.'); return; }
+    if (ready.length === 0) { line('No sales match these filters, so there is nothing to compare.'); return; }
+    ready.forEach(function (x) {
+      var first = x.items[0], last = x.items[x.items.length - 1];
+      if (x.m.group === 'month') {
+        line('Chart ' + x.n + ' (' + x.m.title.toLowerCase() + '): the busiest month is ' + first.label + ', with ' + x.m.fmt(first.value) + ' sales.');
+      } else if (x.items.length === 1) {
+        line('Chart ' + x.n + ' (' + x.m.title.toLowerCase() + '): only ' + first.label + ' has sales under these filters, at ' + x.m.fmt(first.value) + '.');
+      } else {
+        line('Chart ' + x.n + ' (' + x.m.title.toLowerCase() + '): the highest is ' + first.label + ' at ' + x.m.fmt(first.value) +
+          ', and the lowest is ' + last.label + ' at ' + x.m.fmt(last.value) + '.');
+      }
+    });
+    if (ready.length < 2) { line('Add a second chart to compare two measures.'); return; }
+    for (var i = 0; i < ready.length; i++) {
+      for (var j = i + 1; j < ready.length; j++) {
+        var a = ready[i], b = ready[j], pair = 'Charts ' + a.n + ' and ' + b.n;
+        if (a.c.key === b.c.key) {
+          line(pair + ' show the same measure under these filters, so they match.');
+        } else if (a.m.group !== b.m.group) {
+          line(pair + ' group places differently (' + (GROUP_NAMES[a.m.group] || 'months') + ' and ' + (GROUP_NAMES[b.m.group] || 'months') +
+            '), so compare their overall shape rather than matching names.');
+        } else if (a.items[0].key === b.items[0].key) {
+          line(pair + ' agree: ' + a.items[0].label + ' is first on both.');
+        } else {
+          line(pair + ' disagree: ' + a.items[0].label + ' is first on chart ' + a.n + ', but ' + b.items[0].label + ' is first on chart ' + b.n + '.');
+        }
+      }
+    }
+  }
+
+  function afterChange(p) {
+    if (p === CP) renderCharts(); else refreshAll();
+  }
+
+  function buildChartFilters() {
+    var src = document.querySelector('#explore .panel');
+    $('c-filters').innerHTML = src.innerHTML.replace(/\b(id|aria-labelledby)="([^"]+)"/g, '$1="c-$2"');
+    chartOptions($('c-add-type'), 'price-city');
+  }
+
+  function setupChartTab() {
+    buildChartFilters();
+    CHARTS.push({ key: 'price-city', id: ++chartSeq }, { key: 'dom-uni', id: ++chartSeq });
+    renderChartCards();
+    renderCharts();
+    $('c-add').addEventListener('click', function () {
+      CHARTS.push({ key: $('c-add-type').value, id: ++chartSeq });
+      renderChartCards();
+      renderCharts();
+    });
+    ['c-f-campus', 'c-f-city', 'c-f-year', 'c-f-beds', 'c-f-garage', 'c-f-basement', 'c-f-fireplace'].forEach(function (id) {
+      $(id).addEventListener('change', renderCharts);
+    });
+    ['c-f-pmin', 'c-f-pmax'].forEach(function (id) { $(id).addEventListener('input', renderCharts); });
+    $('c-reset-filters').addEventListener('click', function () { resetFilters(CP); });
+    bindRange(CP);
+  }
+
+  // ---------- views: home, tabs, and the question menu ----------
+  // Each view is one section. Only the chosen section is shown, and its address is the hash (for example #q3).
+  var VIEWS = { home: 'home', explore: 'explore', map: 'map-section', compare: 'compare', charts: 'charts',
+                insights: 'insights', methods: 'data-methods' };
+  for (var qi = 1; qi <= 10; qi++) VIEWS['q' + qi] = 'q' + qi;
+
+  function showView(name) {
+    var key = VIEWS[name] ? name : 'home';
+    var sectionId = VIEWS[key];
+    Array.prototype.forEach.call(document.querySelectorAll('main > section'), function (s) {
+      s.hidden = s.id !== sectionId;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.site-nav a[data-view]'), function (a) {
+      var on = a.getAttribute('data-view') === key;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var isQ = /^q\d+$/.test(key);
+    var qs = $('q-select');
+    qs.value = isQ ? key : '';
+    qs.classList.toggle('is-active', isQ);
+    if (mapObj && sectionId === 'map-section') mapObj.invalidateSize();
+    // The browser scrolls to the hash target after this runs, so scroll to the menu once that is done
+    setTimeout(function () { document.querySelector('.site-nav').scrollIntoView(); }, 0);
+  }
+
+  function routeFromHash() {
+    var name = (location.hash || '#home').slice(1);
+    if (name === 'map-section') name = 'map';
+    if (name === 'data-methods') name = 'methods';
+    showView(name);
+  }
+
+  $('q-select').addEventListener('change', function () {
+    if (this.value) location.hash = this.value;
+  });
+  window.addEventListener('hashchange', routeFromHash);
+  routeFromHash();
 
   // ---------- theme toggle ----------
   function currentTheme() {
@@ -1127,6 +1334,7 @@
     .then(function (text) {
       loadRecords(text);
       setupControls();
+      setupChartTab();
       readUrl();
       answerQ1(); answerQ2(); answerQ3(); answerQ4(); answerQ5(); answerQ6();
       answerInsight1();
@@ -1137,7 +1345,7 @@
         .forEach(function (id) {
           $(id).addEventListener(id === 'f-pmin' || id === 'f-pmax' ? 'input' : 'change', refreshAll);
         });
-      $('reset-filters').addEventListener('click', resetFilters);
+      $('reset-filters').addEventListener('click', function () { resetFilters(''); });
       ['q7-beds', 'q8-min', 'q8-max', 'q10-budget', 'q10-beds'].forEach(function (id) {
         $(id).addEventListener('input', refreshDynamic);
       });
