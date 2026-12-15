@@ -79,7 +79,7 @@
 * { box-sizing: border-box; }
 html { background: var(--page-bg); color: var(--ink); }
 body {
-  max-width: 60rem;
+  max-width: none;
   margin: 0 auto;
   padding: 2rem 1.25rem 3.5rem;
   font-family: var(--font-body);
@@ -106,17 +106,6 @@ p { margin: 0 0 0.9rem; }
 [hidden] { display: none !important; }
 main > section { margin-top: 2rem; }
 section section { margin-top: 0; }
-
-/* Navigation: one bar of tabs and the question menu, same palette as the controls */
-.site-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 1.25rem 0 0; }
-.site-nav a, .site-nav select {
-  font: inherit; font-size: 0.95rem; font-weight: 600; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--field-border); border-radius: 999px;
-  padding: 0.4rem 0.95rem; text-decoration: none; line-height: 1.4;
-}
-.site-nav select { appearance: auto; cursor: pointer; }
-.site-nav a:hover, .site-nav select:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.site-nav a.is-active, .site-nav select.is-active { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 
 /* Home page cards link to each view */
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; margin-top: 1.25rem; }
@@ -285,7 +274,27 @@ footer p { margin: 0; }
 .chart-diff { margin-top: 1.5rem; }
 .chart-diff p { margin: 0 0 0.6rem; }
 
-/* Top box: section and question menus, with the tabs under them */
-.top-box { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1.75rem; }
-.top-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.9rem; }
-.top-box .site-nav { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); }
+/* Page layout: a side menu of the main sections, and the content beside it */
+footer { max-width: 76rem; margin: 2rem auto 0; }
+.page { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 2.25rem; max-width: 76rem; margin: 0 auto; align-items: start; }
+.page > main { min-width: 0; max-width: 60rem; }
+.side-nav { position: sticky; top: 1.25rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem 0.8rem; }
+.side-nav .side-title { margin: 0 0 0.5rem 0.5rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.side-nav ul { list-style: none; margin: 0; padding: 0; }
+.side-nav li { margin: 0.1rem 0; }
+.side-nav a { display: block; padding: 0.45rem 0.6rem; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem; line-height: 1.35; }
+.side-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+.side-nav a.is-active { background: var(--accent); color: var(--surface); }
+.side-nav .side-group-label { display: block; padding: 0.45rem 0.6rem 0.2rem; font-weight: 600; font-size: 0.95rem; color: var(--ink); }
+.side-nav .side-sub { margin: 0.1rem 0 0.4rem 0.6rem; padding-left: 0.6rem; border-left: 2px solid var(--rule); }
+.side-nav .side-sub a { font-weight: 400; font-size: 0.9rem; padding: 0.3rem 0.5rem; }
+@media (max-width: 760px) {
+  .page { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .side-nav { position: static; padding: 0.8rem; }
+  .side-nav > ul { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .side-nav > ul > li { margin: 0; }
+  .side-nav .side-group-label { padding: 0.45rem 0.6rem; }
+  .side-nav .side-sub { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; border: 0; }
+  .side-nav .side-sub li { margin: 0; }
+  .side-nav .side-sub a { background: var(--surface-alt); padding: 0.35rem 0.6rem; }
+}

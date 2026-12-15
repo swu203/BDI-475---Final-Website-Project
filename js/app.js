@@ -1277,19 +1277,14 @@
     Array.prototype.forEach.call(document.querySelectorAll('main > section'), function (s) {
       s.hidden = s.id !== sectionId;
     });
-    Array.prototype.forEach.call(document.querySelectorAll('.site-nav a[data-view]'), function (a) {
+    Array.prototype.forEach.call(document.querySelectorAll('.side-nav a[data-view]'), function (a) {
       var on = a.getAttribute('data-view') === key;
       a.classList.toggle('is-active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    var isQ = /^q\d+$/.test(key);
-    var qs = $('q-select');
-    qs.value = isQ ? key : '';
-    qs.classList.toggle('is-active', isQ);
-    $('section-select').value = isQ ? '' : key;
     if (mapObj && sectionId === 'map-section') mapObj.invalidateSize();
-    // The browser scrolls to the hash target after this runs, so scroll to the menu once that is done
-    setTimeout(function () { document.querySelector('.site-nav').scrollIntoView(); }, 0);
+    // The browser scrolls to the hash target after this runs, so scroll to the top once that is done
+    setTimeout(function () { window.scrollTo(0, 0); }, 0);
   }
 
   function routeFromHash() {
@@ -1299,12 +1294,6 @@
     showView(name);
   }
 
-  $('q-select').addEventListener('change', function () {
-    if (this.value) location.hash = this.value;
-  });
-  $('section-select').addEventListener('change', function () {
-    if (this.value) location.hash = this.value;
-  });
   window.addEventListener('hashchange', routeFromHash);
   routeFromHash();
 
