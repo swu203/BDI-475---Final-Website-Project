@@ -274,3 +274,13 @@ footer p { margin: 0; }
 }
 .leaflet-tooltip::before { display: none; }
 .leaflet-container a { color: var(--accent); }
+
+/* Chart comparison: any number of chart cards, each with a short caption */
+.chart-add { margin-top: 1rem; align-items: flex-end; }
+.chart-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+.chart-card { margin: 0; }
+.chart-card-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; justify-content: space-between; }
+.chart-card-head .field { flex: 1 1 12rem; }
+.chart-num { font-weight: 600; color: var(--ink-muted); font-size: 0.9rem; width: 100%; }
+.chart-diff { margin-top: 1.5rem; }
+.chart-diff p { margin: 0 0 0.6rem; }
