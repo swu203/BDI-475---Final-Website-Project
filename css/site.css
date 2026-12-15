@@ -284,3 +284,8 @@ footer p { margin: 0; }
 .chart-num { font-weight: 600; color: var(--ink-muted); font-size: 0.9rem; width: 100%; }
 .chart-diff { margin-top: 1.5rem; }
 .chart-diff p { margin: 0 0 0.6rem; }
+
+/* Top box: section and question menus, with the tabs under them */
+.top-box { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1.75rem; }
+.top-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.9rem; }
+.top-box .site-nav { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); }
